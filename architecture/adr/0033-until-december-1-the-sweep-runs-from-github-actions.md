@@ -76,6 +76,12 @@ What this costs, in plain words:
 - **The open run can start late if GitHub delays it.** A late start still admits the queue, because from 9:30 the queue counts as open work, but an order is admitted later than 9:30 by as long as the delay lasts. A run that starts more than 15 minutes late has the same limit of 900 seconds, which is enough for a queue of a thousand orders (50 seconds at 100 a pass).
 - **A skipped scheduled run is not retried.** The next run is the next entry in the table.
 
+## Ended (2026-12-03)
+
+The quota reset on 2026-12-01 and the daemon is running again: a Vercel instance started on 2026-12-03 reports `idle` replies from the production route. The workflow is removed, together with its fitness check, so nothing in the repository runs the sweeper from GitHub Actions any more. The Decision and the schedule above are left as written; they record what ran from 2026-11-16 to 2026-11-30. The owner deletes the repository variables `SWEEP_FROM_ACTIONS` and `SWEEPER_TARGET_URL` and the secret `SWEEPER_TOKEN` in GitHub, which this change cannot reach.
+
+What did not change: the daemon still runs at 2 GiB, which is 48 GB-hours a day against the 420 GB-hour monthly quota, so the quota is spent in about nine days and the daemon stops again around 2026-12-09 unless its memory or its hours are cut. The cause that ADR-0033 was written for is still there. This section does not decide what to do about it; that is a new ADR, with the options named in the section above this one and in ADR-0032.
+
 ## Links
 
 - ADR-0018 (the sweeper is a daemon that calls a route), ADR-0032 (the Hobby daemon quota; it recorded the memory limit but tracked only Active CPU), ADR-0028 (queued orders are admitted at the open).

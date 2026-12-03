@@ -59,6 +59,12 @@ describe("the sweeper's Hobby daemon quota", () => {
     expect(quotaNotes().map((n) => n.file).sort()).toEqual(["content/architecture/bonus-handles.json", "content/architecture/part-04.json", "content/architecture/part-05.json"]);
   });
 
+  it("no longer says the sweep runs from GitHub Actions: the ledger note says the workflow is removed", () => {
+    const note = memory!.note ?? "";
+    expect(note).toContain("that workflow is removed");
+    expect(note).not.toMatch(/runs the sweep from GitHub Actions/);
+  });
+
   it("is told apart from the other Hobby allowances: Active CPU for functions stays 4 hours", () => {
     expect(allowances.find((a) => a.service === "vercel-hobby" && a.metric === "active_cpu_time")!.allowance).toBe(4);
   });
