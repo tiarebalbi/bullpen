@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { realRepoRoot } from "./test-helpers.js";
@@ -89,5 +89,21 @@ describe("ci workflow: the database tests", () => {
 
   it("validates the bonus moment strictly too (ADR-0027)", () => {
     expect(text).toMatch(/-a architecture\/calm\/moments\/bonus-handles\.architecture\.json\n\s+-p architecture\/calm\/bullpen\.pattern\.json\n\s+--strict/);
+  });
+});
+
+describe("no workflow runs the sweeper (ADR-0033 ended on 2026-12-03)", () => {
+  const dir = join(realRepoRoot, ".github", "workflows");
+  const files = readdirSync(dir).filter((f) => f.endsWith(".yml") || f.endsWith(".yaml"));
+
+  it("has no sweep workflow file", () => {
+    expect(files).not.toContain("sweep.yml");
+  });
+
+  it("holds no workflow that reads the sweeper's token or address, or calls the sweeper", () => {
+    for (const f of files) {
+      const text = readFileSync(join(dir, f), "utf8");
+      expect(text, f).not.toMatch(/SWEEPER_TOKEN|SWEEPER_TARGET_URL|SWEEP_FROM_ACTIONS|apps\/sweeper|api\/internal\/sweep/);
+    }
   });
 });
