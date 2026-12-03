@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // The series section as it stands: Parts 1 to 5 published, each with its date and a link that opens its post; the bonus (ADR-0027) published too, between
-// Part 4 and Part 5, on Nov 11, 2026; Part 5 published on Nov 16, 2026, and Part 6 planned for Nov 30. The facts are the ones in content/series.json.
+// Part 4 and Part 5, on Nov 11, 2026; Part 5 published on Dec 3, 2026 (it was due Nov 16), and Part 6 planned for Dec 10 (it was Nov 30). The facts are the ones in content/series.json.
 
 const POST_1 = "https://tiarebalbi.com/en/blog/when-to-use-microservices-2026";
 const POST_2 = "https://tiarebalbi.com/en/blog/architecture-as-code-describe-govern-remember";
@@ -103,9 +103,31 @@ for (const viewport of [
       await expect(part5.locator(".bp-chip")).toHaveText("Published");
       await expect(part5.getByRole("link")).toHaveAttribute("href", POST_5);
       await expect(part5).not.toContainText("Not yet published");
-      await expect(part5).toContainText("Nov 16, 2026");
+      await expect(part5).toContainText("Dec 3, 2026");
       await expect(part5).toContainText("Queued orders, live prices and a local load test");
       await expect(part5).not.toContainText(/Invalid|NaN/);
+    });
+
+    test("Part 5 shows the date it missed, struck through, next to the real one, and does not make the card taller or clip", async ({ page }) => {
+      const part5 = card(page, 5);
+      const del = part5.locator("del");
+      await expect(del).toHaveText("Nov 16, 2026");
+      await expect(del.locator("time")).toHaveAttribute("datetime", "2026-11-16");
+      await expect(del).toHaveCSS("text-decoration-line", "line-through");
+      await expect(part5.locator("[data-missed]")).toContainText("Originally Nov 16, 2026, published Dec 3, 2026");
+      const measured = await page.evaluate(() => {
+        const cards = [...document.querySelectorAll<HTMLElement>(".bp-series-card")];
+        const part5 = cards.find((c) => /Part 5/.test(c.textContent ?? ""))!;
+        const group = part5.querySelector<HTMLElement>("[data-missed]")!;
+        const link = part5.querySelector<HTMLElement>("a")!;
+        const box = part5.getBoundingClientRect();
+        return { groupRight: group.getBoundingClientRect().right, groupScroll: group.scrollWidth - group.clientWidth, linkRight: link.getBoundingClientRect().right, cardRight: box.right, height: part5.getBoundingClientRect().height, others: cards.filter((c) => c !== part5).map((c) => c.getBoundingClientRect().height) };
+      });
+      // Nothing is clipped or pushed out of the card, and the card is the height of its neighbours: the dates wrap before the card grows.
+      expect(measured.groupRight).toBeLessThanOrEqual(measured.cardRight);
+      expect(measured.linkRight).toBeLessThanOrEqual(measured.cardRight);
+      expect(measured.groupScroll).toBeLessThanOrEqual(0);
+      expect(new Set([measured.height, ...measured.others]).size).toBe(1);
     });
 
     test("the heading is 'Six parts and a bonus, one system'", async ({ page }) => {
@@ -155,20 +177,22 @@ for (const viewport of [
       expect(measured.bonusHeight).toBe(measured.partHeight);
     });
 
-    for (const planned of [{ part: 6, date: "Nov 30", chip: "Planned" }]) {
+    for (const planned of [{ part: 6, date: "Dec 10", chip: "Planned" }]) {
       test(`Part ${planned.part} is ${planned.chip.toLowerCase()}: the ${planned.chip} chip, a planned date set apart from a publish date, no link`, async ({ page }) => {
         const card_ = card(page, planned.part);
         await expect(card_.locator(".bp-chip")).toHaveText(planned.chip);
-        await expect(card_.locator("time")).toContainText(planned.date);
-        await expect(card_.locator("time")).toContainText("Planned for");
-        await expect(card_.locator("time")).toHaveCSS("border-top-style", "dashed");
+        const time = card_.locator("time[data-planned]");
+        await expect(time).toContainText(planned.date);
+        await expect(time).toContainText("planned for");
+        await expect(time).toHaveCSS("border-top-style", "dashed");
+        await expect(card_.locator("del")).toHaveText("Nov 30");
         await expect(card_).not.toContainText(/Nov \d+, 2026/);
         await expect(card_.getByRole("link")).toHaveCount(0);
       });
     }
 
     test("a published card shows no planned date", async ({ page }) => {
-      for (const part of [1, 2, 3, 4, 5]) await expect(card(page, part).locator("time")).toHaveCount(0);
+      for (const part of [1, 2, 3, 4, 5]) await expect(card(page, part).locator("time[data-planned]")).toHaveCount(0);
       await expect(bonus(page).locator("time")).toHaveCount(0);
     });
 

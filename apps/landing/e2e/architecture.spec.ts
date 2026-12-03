@@ -73,7 +73,7 @@ test.describe("Architecture Explorer", () => {
 
     await scrubber.getByRole("button", { name: "PART 5" }).click();
 
-    // Part 5 is built (published 2026-11-16): the chip says Built.
+    // Part 5 is built (published 2026-12-03): the chip says Built.
     await expect(architecture.getByText("Overview · Part 5")).toBeVisible();
     await expect(architecture.getByText("Built", { exact: true }).first()).toBeVisible();
 

@@ -49,6 +49,50 @@ describe("SeriesCard", () => {
     expect(screen.getByRole("link", { name: "See it →" })).toHaveAttribute("href", "https://tiarebalbi.com/part-3");
   });
 
+  describe("a slipped date", () => {
+    const hidden = (text: string) => screen.getByText(text, { exact: false });
+
+    it("strikes the missed date before the real one on a published card, with text a screen reader hears", () => {
+      const { container } = render(
+        <SeriesCard part={5} title="T" status="published" introduced="X" date="2026-12-03" dateLabel="Dec 3, 2026" missedDate="2026-11-16" missedLabel="Nov 16, 2026" href="https://x.test" />,
+      );
+      const del = container.querySelector("del")!;
+      expect(del.querySelector("time")).toHaveAttribute("datetime", "2026-11-16");
+      expect(del).toHaveTextContent("Nov 16, 2026");
+      expect(del.getAttribute("style")).toContain("line-through");
+      expect(del.getAttribute("style")).toContain("var(--foreground-muted)");
+      expect(hidden("Originally")).toBeInTheDocument();
+      expect(container.querySelector("[data-missed]")).toHaveTextContent("Originally Nov 16, 2026, published Dec 3, 2026");
+      expect(screen.getByText("Dec 3, 2026").getAttribute("style")).not.toContain("line-through");
+    });
+
+    it("strikes it before the planned date on a planned card", () => {
+      const { container } = render(
+        <SeriesCard part={6} title="T" status="planned" introduced="X" plannedLabel="Dec 10" plannedDate="2026-12-10" missedDate="2026-11-30" missedLabel="Nov 30" />,
+      );
+      expect(container.querySelector("del time")).toHaveAttribute("datetime", "2026-11-30");
+      expect(container.querySelector("[data-planned]")).toHaveAttribute("datetime", "2026-12-10");
+      expect(container.querySelector("[data-missed]")).toHaveTextContent("Originally Nov 30, now planned for Dec 10");
+    });
+
+    it("renders a card without a missed date exactly as before", () => {
+      const props = { part: 5, title: "T", status: "published" as const, introduced: "X", date: "2026-12-03", dateLabel: "Dec 3, 2026", href: "https://x.test" };
+      const plain = render(<SeriesCard {...props} />).container.innerHTML;
+      expect(plain).not.toContain("<del");
+      expect(plain).not.toContain("data-missed");
+      expect(plain).toContain('<span style="font: 500 11.5px/1 var(--font-mono); color: var(--foreground-muted); white-space: nowrap;">Dec 3, 2026</span>');
+      const planned = render(<SeriesCard part={6} title="T" status="planned" introduced="X" plannedLabel="Dec 10" plannedDate="2026-12-10" />).container.innerHTML;
+      expect(planned).toContain("Planned for ");
+      expect(planned).not.toContain("<del");
+      expect(planned).not.toContain("now planned for");
+    });
+
+    it("ignores a missedDate without its label", () => {
+      const { container } = render(<SeriesCard part={5} title="T" status="published" introduced="X" date="2026-12-03" dateLabel="Dec 3, 2026" missedDate="2026-11-16" />);
+      expect(container.querySelector("del")).toBeNull();
+    });
+  });
+
   describe("the status chip, as the design draws it", () => {
     const styleOf = (label: string) => screen.getByText(label).getAttribute("style") ?? "";
 

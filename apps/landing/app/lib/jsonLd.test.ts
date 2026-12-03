@@ -32,7 +32,7 @@ describe("buildJsonLd: home", () => {
   });
 
   it("lists the five published parts and the published bonus, each with a date", () => {
-    expect(real.filter(isPart).filter((p) => p.status === "published").map((p) => [p.part, p.date])).toEqual([[1, "2026-10-04"], [2, "2026-10-11"], [3, "2026-10-19"], [4, "2026-10-26"], [5, "2026-11-16"]]);
+    expect(real.filter(isPart).filter((p) => p.status === "published").map((p) => [p.part, p.date])).toEqual([[1, "2026-10-04"], [2, "2026-10-11"], [3, "2026-10-19"], [4, "2026-10-26"], [5, "2026-12-03"]]);
     expect(real.filter((e) => !isPart(e) && e.status === "published").map((e) => e.date)).toEqual(["2026-11-11"]);
     expect((seriesNode(real).hasPart as Array<{ headline: string }>).map((p) => p.headline)).toHaveLength(6);
   });
@@ -73,7 +73,7 @@ describe("buildJsonLd: home", () => {
         "@type": "BlogPosting",
         headline: "The market open: where the work waits",
         url: "https://tiarebalbi.com/en/blog/market-open-where-the-work-waits",
-        datePublished: "2026-11-16",
+        datePublished: "2026-12-03",
       },
     ]);
   });
@@ -130,7 +130,7 @@ describe("buildJsonLd: planned dates", () => {
   const planned = real.flatMap((entry) => (entry.plannedDate ? [entry.plannedDate] : []));
 
   it("never writes a planned date, or the word, anywhere in the graph", () => {
-    expect(planned).toEqual(["2026-11-30"]);
+    expect(planned).toEqual(["2026-12-10"]);
     for (const page of ["home", "architecture", "privacy"] as const) {
       const text = JSON.stringify(buildJsonLd(page, real));
       for (const date of planned) expect(text).not.toContain(date);
