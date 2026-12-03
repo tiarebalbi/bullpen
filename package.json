@@ -13,6 +13,7 @@
     "test": "turbo run test",
     "build": "turbo run build",
     "check:arch": "turbo run check:arch",
+    "check:series-dates": "pnpm --filter @bullpen/landing run check:series-dates",
     "boundaries": "turbo boundaries"
   },
   "devDependencies": {

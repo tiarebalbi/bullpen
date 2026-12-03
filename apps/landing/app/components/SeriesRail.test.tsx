@@ -34,7 +34,7 @@ describe("SeriesRail with the real series", () => {
     expect(labels).toEqual(["1", "2", "3", "4", "bonus", "5", "6"]);
   });
 
-  it("shows the bonus as published on Nov 11, 2026 with a link, Part 5 as published on Nov 16, 2026 with a link, and Part 6 as planned with its date", () => {
+  it("shows the bonus as published on Nov 11, 2026 with a link, Part 5 as published on Dec 3, 2026 (Nov 16, 2026 struck through) with a link, and Part 6 as planned with its date", () => {
     expect(cards[4]).toContain("Bonus · Detour");
     expect(cards[4]).toContain("Published");
     expect(cards[4]).toContain("Nov 11, 2026");
@@ -42,12 +42,14 @@ describe("SeriesRail with the real series", () => {
     expect(cards[4]).not.toContain("Next");
     expect(cards[4]).not.toContain("Planned");
     expect(cards[5]).toContain("Published");
-    expect(cards[5]).toContain("Nov 16, 2026");
+    expect(cards[5]).toContain("Dec 3, 2026");
+    expect(cards[5]).toMatch(/<del style="[^"]*line-through[^"]*"><time dateTime="2026-11-16">Nov 16, 2026<\/time><\/del>/);
     expect(cards[5]).toContain('href="https://tiarebalbi.com/en/blog/market-open-where-the-work-waits"');
     expect(cards[5]).not.toContain("Next");
     expect(cards[5]).not.toContain("Planned");
-    expect(cards[6]).toContain("Planned for ");
-    expect(cards[6]).toContain(">Nov 30<");
+    expect(cards[6]).toContain(", now planned for ");
+    expect(cards[6]).toContain(">Dec 10<");
+    expect(cards[6]).toContain('<time dateTime="2026-11-30">Nov 30</time></del>');
     expect(cards[6]).not.toContain("Next");
   });
 

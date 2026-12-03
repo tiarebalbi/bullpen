@@ -26,6 +26,7 @@ export function SeriesRail({ parts }: { parts: SeriesEntry[] }): ReactNode {
               date={entry.date}
               dateLabel={entry.date ? formatPublishDate(entry.date) : undefined}
               {...(entry.plannedDate ? { plannedLabel: formatPlannedDate(entry.plannedDate, isBonus(entry)), plannedDate: entry.plannedDate } : {})}
+              {...(entry.missedDate ? { missedDate: entry.missedDate, missedLabel: entry.date ? formatPublishDate(entry.missedDate) : formatPlannedDate(entry.missedDate) } : {})}
               href={entry.url || undefined}
             />
           </li>

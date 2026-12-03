@@ -33,6 +33,9 @@ export interface SeriesCardProps {
    */
   plannedLabel?: string;
   plannedDate?: string;
+  /** A date the post was due and missed (ISO), shown struck through before the real one. With `missedLabel`, formatted like the date it sits beside. */
+  missedDate?: string;
+  missedLabel?: string;
   className?: string;
 }
 
@@ -81,6 +84,11 @@ const PLANNED_STYLE: CSSProperties = {
   padding: "4px 8px",
 };
 
+// The struck-through date of a slip: the date's own muted colour, a 1px line, never a colour of its own. Hidden text says what the line means.
+// It may wrap (the struck date, then the real one) so that in a narrow card neither is clipped; each date stays on one line.
+const MISSED_GROUP_STYLE: CSSProperties = { position: "relative", display: "inline-flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 6px" };
+const MISSED_STYLE: CSSProperties = { whiteSpace: "nowrap", font: "500 11.5px/1 var(--font-mono)", color: "var(--foreground-muted)", textDecorationLine: "line-through", textDecorationThickness: 1 };
+
 /** A diamond, for the bonus where a part has its number. Decorative: the tag beside it says what it is. */
 function Diamond(): ReactNode {
   return (
@@ -101,8 +109,19 @@ export function SeriesCard({
   dateLabel,
   plannedLabel,
   plannedDate,
+  missedDate,
+  missedLabel,
   className,
 }: SeriesCardProps): ReactNode {
+  const missed = missedDate && missedLabel ? { missedDate, missedLabel } : undefined;
+  const struck = (text: string): ReactNode => (
+    <>
+      <span style={VISUALLY_HIDDEN}>Originally </span>
+      <del style={MISSED_STYLE}>
+        <time dateTime={missed?.missedDate}>{text}</time>
+      </del>
+    </>
+  );
   return (
     <div className={["bp-series-card", bonus ? "bp-series-card--bonus" : undefined, className].filter(Boolean).join(" ")} data-kind={bonus ? "bonus" : "part"} style={bonus ? { ...CARD_STYLE, ...BONUS_STYLE } : CARD_STYLE}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "6px 8px" }}>
@@ -150,11 +169,22 @@ export function SeriesCard({
         }}
       >
         {date && dateLabel ? (
-          <span style={{ font: "500 11.5px/1 var(--font-mono)", color: "var(--foreground-muted)", whiteSpace: "nowrap" }}>{dateLabel}</span>
+          missed ? (
+            <span style={MISSED_GROUP_STYLE} data-missed="true">
+              {struck(missed.missedLabel)}
+              <span style={VISUALLY_HIDDEN}>, published </span>
+              <span style={{ font: "500 11.5px/1 var(--font-mono)", color: "var(--foreground-muted)", whiteSpace: "nowrap" }}>{dateLabel}</span>
+            </span>
+          ) : (
+            <span style={{ font: "500 11.5px/1 var(--font-mono)", color: "var(--foreground-muted)", whiteSpace: "nowrap" }}>{dateLabel}</span>
+          )
         ) : plannedLabel && !date ? (
-          <time dateTime={plannedDate} style={PLANNED_STYLE} data-planned="true">
-            {/^Planned/.test(plannedLabel) ? plannedLabel : <><span style={VISUALLY_HIDDEN}>Planned for </span>{plannedLabel}</>}
-          </time>
+          <span style={missed ? MISSED_GROUP_STYLE : undefined} data-missed={missed ? "true" : undefined}>
+            {missed ? struck(missed.missedLabel) : null}
+            <time dateTime={plannedDate} style={PLANNED_STYLE} data-planned="true">
+              {/^Planned/.test(plannedLabel) ? plannedLabel : <><span style={VISUALLY_HIDDEN}>{missed ? ", now planned for " : "Planned for "}</span>{plannedLabel}</>}
+            </time>
+          </span>
         ) : (
           <span style={{ font: "500 11.5px/1 var(--font-mono)", color: "var(--foreground-muted)" }}>{status === "published" ? "" : "Not yet published"}</span>
         )}

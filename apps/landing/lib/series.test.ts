@@ -32,8 +32,8 @@ describe("parseSeries", () => {
     expect(parts[3]).toMatchObject({ part: 4, status: "published", url: "https://tiarebalbi.com/en/blog/saga-pattern-time-not-services", date: "2026-10-26", headline: "The Saga Pattern Is About Time, Not Services" });
     // The bonus is published, has no part number and no planned date, and carries its post's address, headline and publish date; Part 5 is published with its post's address, headline and publish date, and Part 6 is planned, with a planned date and no real one.
     expect(parts[4]).toEqual({ kind: "bonus", moment: "bonus-handles", title: "Changing the plan mid-flight", headline: "Every New Requirement Has a Cost. Make It Visible.", status: "published", url: "https://tiarebalbi.com/en/blog/every-new-requirement-has-a-cost", date: "2026-11-11", introduced: "Player handles, moderated through a planned change" });
-    expect(parts[5]).toEqual({ kind: "part", part: 5, title: "The market open", headline: "The market open: where the work waits", status: "published", url: "https://tiarebalbi.com/en/blog/market-open-where-the-work-waits", date: "2026-11-16", introduced: "Queued orders, live prices and a local load test" });
-    expect(parts[6]).toMatchObject({ part: 6, status: "planned", url: "", date: null, plannedDate: "2026-11-30" });
+    expect(parts[5]).toEqual({ kind: "part", part: 5, title: "The market open", headline: "The market open: where the work waits", status: "published", url: "https://tiarebalbi.com/en/blog/market-open-where-the-work-waits", date: "2026-12-03", missedDate: "2026-11-16", introduced: "Queued orders, live prices and a local load test" });
+    expect(parts[6]).toMatchObject({ part: 6, status: "planned", url: "", date: null, plannedDate: "2026-12-10", missedDate: "2026-11-30" });
     for (const part of parts) {
       expect(part.title.length).toBeGreaterThan(0);
       expect(part.introduced.length).toBeGreaterThan(0);
@@ -243,6 +243,39 @@ describe("parseSeries: the bonus and planned dates", () => {
     }
     const published = { part: 1, title: "T", introduced: "Y", status: "published", url: "https://x.test/a", date: "2026-10-04" };
     expect(() => parseSeries(entries({ ...published, plannedDate: "2026-10-04" }))).toThrow(/has a "plannedDate" but is published/);
+  });
+});
+
+describe("parseSeries: the missed date", () => {
+  const entries = (...list: object[]) => JSON.stringify(list);
+  const published = { part: 5, title: "T", introduced: "Y", status: "published", url: "https://x.test/a", date: "2026-12-03" };
+  const planned = { part: 6, title: "T", introduced: "Y", status: "planned", url: "", date: null, plannedDate: "2026-12-10" };
+
+  it("keeps a valid missedDate on a published and on a planned entry", () => {
+    expect(parseSeries(entries({ ...published, missedDate: "2026-11-16" }))[0]).toMatchObject({ date: "2026-12-03", missedDate: "2026-11-16" });
+    expect(parseSeries(entries({ ...planned, missedDate: "2026-11-30" }))[0]).toMatchObject({ plannedDate: "2026-12-10", missedDate: "2026-11-30" });
+  });
+
+  it("leaves it out when the entry has none", () => {
+    expect("missedDate" in parseSeries(entries(published))[0]!).toBe(false);
+    expect("missedDate" in parseSeries(entries(planned))[0]!).toBe(false);
+  });
+
+  it("refuses a missedDate that is not a real YYYY-MM-DD date", () => {
+    for (const missedDate of ["Nov 16", "2026-13-40", "2026-1-5", 20261116, null, ""]) {
+      expect(() => parseSeries(entries({ ...published, missedDate }))).toThrow(/invalid "missedDate"/);
+    }
+  });
+
+  it("refuses a missedDate on or after the current date or planned date", () => {
+    expect(() => parseSeries(entries({ ...published, missedDate: "2026-12-03" }))).toThrow(/on or after its date/);
+    expect(() => parseSeries(entries({ ...published, missedDate: "2026-12-04" }))).toThrow(/on or after its date/);
+    expect(() => parseSeries(entries({ ...planned, missedDate: "2026-12-10" }))).toThrow(/on or after its plannedDate/);
+    expect(() => parseSeries(entries({ ...planned, missedDate: "2027-01-01" }))).toThrow(/on or after its plannedDate/);
+  });
+
+  it("refuses a missedDate on an entry with no date to have moved to", () => {
+    expect(() => parseSeries(entries({ ...planned, plannedDate: undefined, missedDate: "2026-11-30" }))).toThrow(/no "date" or "plannedDate"/);
   });
 });
 

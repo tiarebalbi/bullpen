@@ -138,7 +138,7 @@ test.describe("SEO metadata", () => {
         "@type": "BlogPosting",
         headline: "The market open: where the work waits",
         url: "https://tiarebalbi.com/en/blog/market-open-where-the-work-waits",
-        datePublished: "2026-11-16",
+        datePublished: "2026-12-03",
       },
     ]);
   });

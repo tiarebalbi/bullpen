@@ -7,6 +7,7 @@
     "adl": "pnpm --filter @bullpen/fitness-checks run adl:emit",
     "dev": "pnpm run adl && next dev --webpack",
     "lint": "eslint .",
+    "check:series-dates": "vitest run --config vitest.series-dates.config.ts",
     "typecheck": "pnpm run adl && tsc --noEmit",
     "test": "pnpm run adl && vitest run && playwright test",
     "build": "pnpm run adl && next build --webpack",

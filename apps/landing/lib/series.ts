@@ -35,6 +35,11 @@ export interface SeriesPart {
    * as planned, and neither the JSON-LD nor the sitemap read it.
    */
   plannedDate?: string;
+  /**
+   * A date this post was due and missed, ISO (YYYY-MM-DD), or absent. Always earlier than the current `date` or `plannedDate`. The card shows it struck
+   * through next to the real one, so a slip is visible. Never a publish date: neither the JSON-LD nor the sitemap read it.
+   */
+  missedDate?: string;
 }
 
 export interface SeriesBonus extends Omit<SeriesPart, "kind" | "part"> {
@@ -132,6 +137,18 @@ function checkPlannedDate(plannedDate: unknown, date: string | null, status: str
   return plannedDate;
 }
 
+/** The missed date, when there is one: a real YYYY-MM-DD strictly earlier than the entry's current date (`date`, or `plannedDate` while unpublished). */
+function checkMissedDate(missedDate: unknown, date: string | null, plannedDate: string | undefined, where: string): string | undefined {
+  if (missedDate === undefined) return undefined;
+  if (typeof missedDate !== "string" || !DATE_PATTERN.test(missedDate) || Number.isNaN(Date.parse(`${missedDate}T00:00:00Z`))) {
+    throw new Error(`${where} has an invalid "missedDate" (expected "YYYY-MM-DD", got ${JSON.stringify(missedDate)})`);
+  }
+  const current = date ?? plannedDate;
+  if (current === undefined) throw new Error(`${where} has a "missedDate" but no "date" or "plannedDate" to have missed -- a slip needs the date it moved to`);
+  if (missedDate >= current) throw new Error(`${where} has a "missedDate" (${missedDate}) on or after its ${date === null ? "plannedDate" : "date"} (${current}) -- a missed date is always earlier`);
+  return missedDate;
+}
+
 /** "bonus" or a part number: which kind of entry this is, with the fields only that kind has. */
 function checkIdentity(entry: Record<string, unknown>, index: number, sourceLabel: string): { kind: "part"; part: number } | { kind: "bonus"; moment: string } {
   const { kind, part, moment } = entry;
@@ -154,7 +171,7 @@ function validateSeriesEntry(entry: unknown, index: number, sourceLabel: string)
   if (typeof entry !== "object" || entry === null) {
     throw new Error(`${sourceLabel}: entry ${index} is not an object`);
   }
-  const { title, headline, status, url, introduced, date, plannedDate } = entry as Record<string, unknown>;
+  const { title, headline, status, url, introduced, date, plannedDate, missedDate } = entry as Record<string, unknown>;
   const identity = checkIdentity(entry as Record<string, unknown>, index, sourceLabel);
   const part = identity.kind === "part" ? identity.part : "bonus";
   if (typeof title !== "string" || title.trim().length === 0) {
@@ -185,8 +202,9 @@ function validateSeriesEntry(entry: unknown, index: number, sourceLabel: string)
   const where = `${sourceLabel}: entry ${index} (${identity.kind === "part" ? `part ${part}` : "the bonus"})`;
   const checkedDate = checkDate(date, url, status, where);
   const planned = checkPlannedDate(plannedDate, checkedDate, status, where);
+  const missed = checkMissedDate(missedDate, checkedDate, planned, where);
 
-  const shared = { title, ...(headline === undefined ? {} : { headline }), status: status as SeriesStatus, url, introduced, date: checkedDate, ...(planned === undefined ? {} : { plannedDate: planned }) };
+  const shared = { title, ...(headline === undefined ? {} : { headline }), status: status as SeriesStatus, url, introduced, date: checkedDate, ...(planned === undefined ? {} : { plannedDate: planned }), ...(missed === undefined ? {} : { missedDate: missed }) };
   return identity.kind === "part" ? { kind: "part", part: identity.part, ...shared } : { kind: "bonus", moment: identity.moment, ...shared };
 }
 
