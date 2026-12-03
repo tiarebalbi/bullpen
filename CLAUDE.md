@@ -1,6 +1,6 @@
 # Bullpen
 
-A paper-trading league: play money, real US stocks and crypto at live prices,
+A paper-trading league: play money, real US stocks at end-of-day closes and crypto at live prices,
 a live leaderboard. Built in public for the blog series *Architecting
 Software in 2026*, one part a week.
 
