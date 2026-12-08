@@ -82,6 +82,23 @@ The quota reset on 2026-12-01 and the daemon is running again: a Vercel instance
 
 What did not change: the daemon still runs at 2 GiB, which is 48 GB-hours a day against the 420 GB-hour monthly quota, so the quota is spent in about nine days and the daemon stops again around 2026-12-09 unless its memory or its hours are cut. The cause that ADR-0033 was written for is still there. This section does not decide what to do about it; that is a new ADR, with the options named in the section above this one and in ADR-0032.
 
+Correction, 2026-12-08: Vercel's usage chart shows the daemon reached about 420 GB-hours around 2026-11-09 and used nothing from Nov 10 to 25. "Stopped 2026-11-15" is when the stop was noticed in the log, not when it happened. The chart then shows about 225 GB-hours from Nov 26 to 30, 644.1 for November against a 420 quota; the cause of that restart is unexplained. The owner then stopped the daemon manually because of the usage (date: needs Tiare).
+
+## Daemon resized (2026-12-08)
+
+`vercel.json` now sets `daemons.sweeper.resources.requests.memory` to `1Gi`. Before this the sweeper had no memory setting and Vercel gave it the 2 GiB default. Vercel's daemon documentation ([config reference](https://vercel.com/docs/daemons/config-reference), [limits](https://vercel.com/docs/daemons/limits), read 2026-12-08) lists 1, 2, 4 and 8 GiB, and says Hobby allows only 1 or 2 GiB per daemon instance. 1 GiB is therefore the smallest size there is, and the sweeper's measured peak of about 230 MB (Vercel dashboard, 2026-12-03) fits in it with room to spare.
+
+This halves the cost and does not fix the quota. At 1 GiB, a month around the clock is about 720 GB-hours (720 h x 1 GiB) against the 420 GB-hour quota; at 2 GiB it was 1,440. The quota allows 17.5 days of running a month at 1 GiB, and allowed 8.75 at 2 GiB. No Hobby size fits a whole month, so a daemon provisioned around the clock still stops before the month ends.
+
+A fitness check (`architecture/fitness/src/daemon-memory-check.ts`) fails if the memory setting is missing or the size is not `1Gi` or `2Gi`, and `check:arch` prints the days the quota allows. It does not fail because 720 is more than 420, which cannot pass on Hobby.
+
+What this section does not know:
+
+- Daemon usage for December so far: needs Tiare. No figure is written here, and no expected stop date is derived from one.
+- The date the owner stopped the daemon: needs Tiare.
+
+Where it stands: the daemon is stopped (manually by the owner, date: needs Tiare), not running. The resize takes effect when it is next deployed and started; that is the owner's to do, and this change does not touch the daemon's state. The decision to run it part-time (through per-region instance-count overrides, which are not tested here) or to remove it is not made here; it is deferred to January, and it is a new ADR. While the daemon is stopped nothing runs the sweep.
+
 ## Links
 
 - ADR-0018 (the sweeper is a daemon that calls a route), ADR-0032 (the Hobby daemon quota; it recorded the memory limit but tracked only Active CPU), ADR-0028 (queued orders are admitted at the open).
