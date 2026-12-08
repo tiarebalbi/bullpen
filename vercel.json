@@ -20,7 +20,8 @@
     "sweeper": {
       "root": "apps/sweeper/",
       "entrypoint": "Dockerfile",
-      "instances": { "iad1": 1 }
+      "instances": { "iad1": 1 },
+      "resources": { "requests": { "memory": "1Gi" } }
     }
   },
   "rewrites": [

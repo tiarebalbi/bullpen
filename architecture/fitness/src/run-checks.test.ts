@@ -25,6 +25,7 @@ describe("check:arch on the real repo", () => {
       "explorer consistency",
       "email in files",
       "web url",
+      "daemon memory",
       "rule coverage",
     ]);
   });

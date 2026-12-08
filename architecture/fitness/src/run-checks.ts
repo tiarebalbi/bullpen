@@ -10,6 +10,7 @@ import { checkImportBoundaries } from "./import-boundary-check.js";
 import { checkEntryPointImports } from "./imports-check.js";
 import { ADR_LINKED_RULE, CONTROL_POINTER_RULE, EXTERNAL_SYSTEM_RULE, checkModelCurrency } from "./model-currency-check.js";
 import { ADL_RULE, checkAdlEnforced } from "./rules.js";
+import { DAEMON_MEMORY_RULE, checkDaemonMemory } from "./daemon-memory-check.js";
 import { checkSecretContainment } from "./secret-check.js";
 import { checkStructure } from "./structure-check.js";
 import { WEB_URL_RULE, checkWebUrl } from "./web-url-check.js";
@@ -63,6 +64,7 @@ export const CHECKS: CheckDefinition[] = [
   { name: "explorer consistency", rules: [EXPLORER_RULE], run: ({ repoRoot }) => checkAllExplorerParts(repoRoot) },
   { name: "email in files", rules: [EMAIL_RULE], run: ({ repoRoot }) => checkEmailInFiles(repoRoot) },
   { name: "web url", rules: [WEB_URL_RULE], run: ({ repoRoot }) => checkWebUrl(repoRoot) },
+  { name: "daemon memory", rules: [DAEMON_MEMORY_RULE], run: ({ repoRoot }) => checkDaemonMemory(repoRoot) },
   { name: "rule coverage", rules: ["every ADL ASSERT is enforced by a check, and every enforced rule is still in the ADL"], run: ({ repoRoot }) => checkAdlEnforced(repoRoot) },
 ];
 
