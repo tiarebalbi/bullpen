@@ -1,5 +1,6 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { daemonMemoryReport } from "./daemon-memory-check.js";
 import { runChecks } from "./run-checks.js";
 import { formatViolations } from "./violation.js";
 
@@ -17,5 +18,7 @@ if (violations.length > 0) {
   process.exit(1);
 }
 
+const memoryReport = daemonMemoryReport(repoRoot);
+if (memoryReport !== null) console.log(memoryReport);
 console.log(`check:arch passed: ${results.length} checks held, ${results.reduce((n, r) => n + r.rules.length, 0)} rules enforced`);
 process.exit(0);

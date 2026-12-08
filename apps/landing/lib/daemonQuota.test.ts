@@ -11,16 +11,17 @@ const repoRoot = join(import.meta.dirname, "..", "..", "..");
 const allowances = parseAllowances(readFileSync(join(repoRoot, "cost", "allowances.json"), "utf8"));
 const daemon = allowances.find((a) => a.service === "vercel-daemons" && a.metric === "active_cpu_time");
 const memory = allowances.find((a) => a.service === "vercel-daemons" && a.metric === "provisioned_memory");
+const size = allowances.find((a) => a.service === "vercel-daemons" && a.metric === "daemon_instance_memory");
 
 const contentDir = join(repoRoot, "content", "architecture");
 const files = readdirSync(contentDir).filter((f) => f.endsWith(".json")).map((f) => join(contentDir, f));
 
 /** Every "Hobby quota: N Active CPU-hours, M GB-hours of memory" cost note, with the file it is in. */
-function quotaNotes(): Array<{ file: string; hours: number; memory: number | null }> {
-  const notes: Array<{ file: string; hours: number; memory: number | null }> = [];
+function quotaNotes(): Array<{ file: string; hours: number; memory: number | null; size: number | null }> {
+  const notes: Array<{ file: string; hours: number; memory: number | null; size: number | null }> = [];
   for (const file of files) {
-    for (const m of readFileSync(file, "utf8").matchAll(/"costNote":\s*"Hobby quota: (\d+) Active CPU-hours(?:, (\d+) GB-hours of memory)?"/g)) {
-      notes.push({ file: file.slice(repoRoot.length + 1), hours: Number(m[1]), memory: m[2] === undefined ? null : Number(m[2]) });
+    for (const m of readFileSync(file, "utf8").matchAll(/"costNote":\s*"Hobby quota: (\d+) Active CPU-hours(?:, (\d+) GB-hours of memory)?(?:; (\d+) GiB daemon)?"/g)) {
+      notes.push({ file: file.slice(repoRoot.length + 1), hours: Number(m[1]), memory: m[2] === undefined ? null : Number(m[2]), size: m[3] === undefined ? null : Number(m[3]) });
     }
   }
   return notes;
@@ -46,7 +47,17 @@ describe("the sweeper's Hobby daemon quota", () => {
   it("is the same memory in every sweeper cost note as in the ledger, and the note reads 'Hobby quota: 5 Active CPU-hours, 420 GB-hours of memory'", () => {
     const notes = quotaNotes();
     for (const note of notes) expect(note.memory, `${note.file} does not state the memory quota`).toBe(memory!.allowance);
-    expect(readFileSync(join(repoRoot, "content", "architecture", "part-05.json"), "utf8")).toContain('"costNote": "Hobby quota: 5 Active CPU-hours, 420 GB-hours of memory"');
+    expect(readFileSync(join(repoRoot, "content", "architecture", "part-05.json"), "utf8")).toContain('"costNote": "Hobby quota: 5 Active CPU-hours, 420 GB-hours of memory; 1 GiB daemon"');
+  });
+
+  it("has the configured daemon size in the ledger (1 GiB), the same as vercel.json, and every cost note states it", () => {
+    const configured = JSON.parse(readFileSync(join(repoRoot, "vercel.json"), "utf8")).daemons.sweeper.resources.requests.memory;
+    expect(configured).toBe("1Gi");
+    expect(size).toBeDefined();
+    expect(`${size!.allowance}Gi`).toBe(configured);
+    expect(size!.source_url).toBe("https://vercel.com/docs/daemons/config-reference");
+    expect(size!.checked_on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    for (const note of quotaNotes()) expect(note.size, `${note.file} does not state the daemon size`).toBe(size!.allowance);
   });
 
   it("is the same number in every sweeper cost note as in the ledger", () => {

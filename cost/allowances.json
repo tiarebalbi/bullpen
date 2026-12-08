@@ -81,6 +81,15 @@
     "note": "Hobby quota for daemons (the sweeper), per team across all its projects: provisioned memory, counted for every hour an instance is provisioned. At 2 GiB around the clock the sweeper needs 1,440 GB-hours a month, so the team's daemons stopped on 2026-11-15 and started again after the reset on 2026-12-01 (UTC). ADR-0033 ran the sweep from GitHub Actions in between; that workflow is removed."
   },
   {
+    "service": "vercel-daemons",
+    "metric": "daemon_instance_memory",
+    "allowance": 1,
+    "unit": "GiB per instance (Hobby allows 1 or 2)",
+    "source_url": "https://vercel.com/docs/daemons/config-reference",
+    "checked_on": "2026-12-08",
+    "note": "The size the sweeper is configured at (vercel.json, daemons.sweeper.resources.requests.memory = 1Gi; the default is 2 GiB). Around the clock that is 720 GB-hours for 720 h against the 420 above, so the quota allows 17.5 days of running a month, not 30 (it allowed 8.75 at 2 GiB). Hobby has no size under 1 GiB, so the resize only delays the stop (ADR-0033, 'Daemon resized')."
+  },
+  {
     "service": "vercel-queues",
     "metric": "api_operations",
     "allowance": 1000000,

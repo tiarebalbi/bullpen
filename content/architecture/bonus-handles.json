@@ -204,7 +204,7 @@
       "adrs": [
         "ADR-0018"
       ],
-      "costNote": "Hobby quota: 5 Active CPU-hours, 420 GB-hours of memory"
+      "costNote": "Hobby quota: 5 Active CPU-hours, 420 GB-hours of memory; 1 GiB daemon"
     },
     {
       "id": "neon-auth",

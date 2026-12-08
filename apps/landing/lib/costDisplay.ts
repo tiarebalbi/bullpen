@@ -50,6 +50,7 @@ const SERVICE_LABELS: Record<string, string> = {
 const METRIC_LABELS: Record<string, string> = {
   active_cpu_time: "Active CPU",
   provisioned_memory: "Provisioned memory",
+  daemon_instance_memory: "Daemon instance memory",
   function_memory_max: "Function memory (max)",
   function_max_duration: "Function duration (max)",
   function_invocations: "Function invocations",
