@@ -7,7 +7,7 @@ export { CAP_MARGIN, CrashError, admitQueuedOrder, LATE_FILL_WINDOW_MS, bookFill
 export { DerivedVenue, MAX_FILL_PRICE_AGE_MS, SimulatedVenue, dbPriceSource, isFillable, seeded, type PriceKind, type PriceSource, type Quote, type DerivedVenueOptions, type SimulatedVenueOptions, type Venue, type VenueEvent, type VenueOrder, type VenueRefusal } from "./orders/venue.js";
 export { ACCEPT_TIMEOUT_MS, ADMIT_BATCH_SIZE, ADMIT_BUDGET_MS, CANCEL_RESEND_MS, CANCEL_STUCK_MS, MAX_RELEASE_FAILURES, WORKING_DEADLINE_MS, dispatchOrder, pump, sweep, type SweepOptions, type SweepResult } from "./orders/sweep.js";
 export { tick, type TickResult } from "./orders/tick.js";
-export { CANCEL_ACK_DELAY_MS, SIMULATOR_SEED, advanceAccount, cancelPlayerOrder, createSimulatedVenue, placePlayerOrder, type AdvanceResult, type PlacedOrder } from "./orders/player.js";
+export { CANCEL_ACK_DELAY_MS, POLL_ADMIT_CAP, SIMULATOR_SEED, advanceAccount, cancelPlayerOrder, createSimulatedVenue, placePlayerOrder, type AdvanceOptions, type AdvanceResult, type PlacedOrder } from "./orders/player.js";
 export { FILLS_SHOWN, ORDERS_SHOWN, readAccountView, type AccountView, type FillRow, type OrderEventRow, type OrderRow, type PositionRow } from "./orders/view.js";
 export { checkEquityInvariant, checkOrderInvariants, type AccountStart } from "./orders/invariants.js";
 export { readPrices, type ReadPricesOptions, type StockPrice } from "./prices.js";

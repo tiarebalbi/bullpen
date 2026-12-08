@@ -54,7 +54,7 @@
       "label": "Bullpen Trading App",
       "kind": "app",
       "meta": "Next.js",
-      "purpose": "The trading app. It owns orders and their lifecycle, reservations, fills, the ledger, positions and the leaderboard view in the trading schema. A stock order placed while the market is closed waits as queued_for_open with its reservation; reads and orders use separate bounded connection pools; one read per instance feeds a server-sent price stream; three kill switches (handle moderation, the leaderboard refresh, the stream) turn features off in a decided order. It also shows end-of-day prices read through prices_v1, signs players in with GitHub, moderates handles, and serves the sweep route the sweeper calls.",
+      "purpose": "The trading app. It owns orders and their lifecycle, reservations, fills, the ledger, positions and the leaderboard view in the trading schema. A stock order placed while the market is closed waits as queued_for_open with its reservation, and is admitted at the open by the sweep or by its owner's next account poll, up to 10 a poll (ADR-0034); reads and orders use separate bounded connection pools; one read per instance feeds a server-sent price stream; three kill switches (handle moderation, the leaderboard refresh, the stream) turn features off in a decided order. It also shows end-of-day prices read through prices_v1, signs players in with GitHub, moderates handles, and serves the sweep route the sweeper calls.",
       "x": 560,
       "y": 560,
       "adrs": [
@@ -67,7 +67,8 @@
         "ADR-0028",
         "ADR-0029",
         "ADR-0030",
-        "ADR-0031"
+        "ADR-0031",
+        "ADR-0034"
       ],
       "costNote": "Free tier (Hobby)"
     },
