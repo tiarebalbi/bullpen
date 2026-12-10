@@ -1,6 +1,7 @@
-import { readFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { loadArchitectureParts, loadBonusPart, parseArchitecturePart, predictionOfPart } from "./architecture.js";
 import { parseAdr } from "./adr.js";
 import { explorerPartsWithBonus } from "./bonusParts.js";
@@ -11,16 +12,20 @@ const architectureDir = join(repoRoot, "content", "architecture");
 const calmDir = join(repoRoot, "architecture", "calm");
 const plannedDir = join(calmDir, "planned");
 
+// Part 6 is published, so no real part is planned any more. The carry-forward into a planned part is still a rule of the loader, so it is tested against
+// Parts 1 to 5 and the last planned Part 6 (lib/__fixtures__/planned-part-06.json, what content/architecture/part-06.json held until Part 6 was published).
+const withPlannedPart6 = mkdtempSync(join(tmpdir(), "planned-part-6-"));
+for (const n of [1, 2, 3, 4, 5]) copyFileSync(join(architectureDir, `part-0${n}.json`), join(withPlannedPart6, `part-0${n}.json`));
+copyFileSync(join(import.meta.dirname, "__fixtures__", "planned-part-06.json"), join(withPlannedPart6, "part-06.json"));
+afterAll(() => rmSync(withPlannedPart6, { recursive: true, force: true }));
+
 describe("parseArchitecturePart / loadArchitectureParts", () => {
   it("parses all six real content/architecture/part-0N.json files", () => {
     const parts = loadArchitectureParts(architectureDir, plannedDir);
     expect(parts).toHaveLength(6);
     expect(parts.map((p) => p.part)).toEqual([1, 2, 3, 4, 5, 6]);
-    // Parts 1 to 5 are built; 6 is the plan.
-    expect(parts.slice(0, 5).map((p) => p.status)).toEqual(["built", "built", "built", "built", "built"]);
-    for (const part of parts.slice(5)) {
-      expect(part.status).toBe("planned");
-    }
+    // Parts 1 to 6 are built; none is the plan any more.
+    expect(parts.map((p) => p.status)).toEqual(["built", "built", "built", "built", "built", "built"]);
     for (const part of parts) {
       expect(part.nodes.length).toBeGreaterThan(0);
       expect(part.request.steps.length).toBeGreaterThan(0);
@@ -120,38 +125,41 @@ describe("parseArchitecturePart / loadArchitectureParts", () => {
     expect(() => parseArchitecturePart(malformed, "test.json")).toThrow(/invalid "kind"/);
   });
 
+  it("carries nothing in a real part: Parts 1 to 6 are built and draw their own nodes", () => {
+    for (const own of loadArchitectureParts(architectureDir, plannedDir)) expect(own.nodes.some((n) => n.carried), `Part ${own.part}`).toBe(false);
+  });
+
   it("carries what Part 5 built, and what Parts 4, 3 and 1 built and still run, into the planned part that does not name it (6), and nothing else", () => {
-    const parts = loadArchitectureParts(architectureDir, plannedDir);
+    const parts = loadArchitectureParts(withPlannedPart6, plannedDir);
     // Parts 1 to 5 draw their own nodes, so they carry nothing.
     for (const own of parts.slice(0, 5)) expect(own.nodes.some((n) => n.carried)).toBe(false);
-    for (const part of parts.slice(5)) {
-      expect(part.nodes.filter((n) => n.carried).map((n) => n.id).sort()).toEqual(["approved-handles-v1", "bullpen-database", "daily-ingest-cron", "google-analytics", "microsoft-clarity", "neon-auth", "prices-v1", "schema-handles", "schema-market-data", "schema-trading", "sweeper", "vercel-ai-gateway"]);
-      expect(part.edges.filter((e) => e.carried).map((e) => e.id).sort()).toEqual([
-        "daily-cron-to-market-data",
-        "landing-to-google-analytics",
-        "landing-to-market-data",
-        "landing-to-microsoft-clarity",
-        "market-data-to-market-data-schema",
-        "sweeper-to-trading-app",
-        "trading-app-to-ai-gateway",
-        "trading-app-to-approved-handles-v1",
-        "trading-app-to-google-analytics",
-        "trading-app-to-handles-schema",
-        "trading-app-to-microsoft-clarity",
-        "trading-app-to-neon-auth",
-        "trading-app-to-prices-v1",
-        "trading-app-to-trading-schema",
-      ]);
-      // Copied from Part 5, the latest built moment; each is labelled with the part that first built it (ADR-0010, ADR-0011). The handles and AI Gateway nodes were built in the bonus,
-      // which is not a numbered part, so the label (part-05, the first numbered part to draw them) is not asserted for them: a known limit of the label, not a claim.
-      for (const item of [...part.nodes, ...part.edges].filter((i) => i.carried && !/handles|ai-gateway/.test(i.id))) {
-        expect(item.builtIn, item.id).toBe(/google-analytics|microsoft-clarity/.test(item.id) ? "part-01" : /sweeper|neon-auth/.test(item.id) ? "part-04" : "part-03");
-      }
+    const part = parts[5]!;
+    expect(part.nodes.filter((n) => n.carried).map((n) => n.id).sort()).toEqual(["approved-handles-v1", "bullpen-database", "daily-ingest-cron", "google-analytics", "microsoft-clarity", "neon-auth", "prices-v1", "schema-handles", "schema-market-data", "schema-trading", "sweeper", "vercel-ai-gateway"]);
+    expect(part.edges.filter((e) => e.carried).map((e) => e.id).sort()).toEqual([
+      "daily-cron-to-market-data",
+      "landing-to-google-analytics",
+      "landing-to-market-data",
+      "landing-to-microsoft-clarity",
+      "market-data-to-market-data-schema",
+      "sweeper-to-trading-app",
+      "trading-app-to-ai-gateway",
+      "trading-app-to-approved-handles-v1",
+      "trading-app-to-google-analytics",
+      "trading-app-to-handles-schema",
+      "trading-app-to-microsoft-clarity",
+      "trading-app-to-neon-auth",
+      "trading-app-to-prices-v1",
+      "trading-app-to-trading-schema",
+    ]);
+    // Copied from Part 5, the latest built moment; each is labelled with the part that first built it (ADR-0010, ADR-0011). The handles and AI Gateway nodes were built in the bonus,
+    // which is not a numbered part, so the label (part-05, the first numbered part to draw them) is not asserted for them: a known limit of the label, not a claim.
+    for (const item of [...part.nodes, ...part.edges].filter((i) => i.carried && !/handles|ai-gateway/.test(i.id))) {
+      expect(item.builtIn, item.id).toBe(/google-analytics|microsoft-clarity/.test(item.id) ? "part-01" : /sweeper|neon-auth/.test(item.id) ? "part-04" : "part-03");
     }
   });
 
   it("draws the Vercel box and the database box in every later part, around nodes it carries forward from Part 5", () => {
-    const parts = loadArchitectureParts(architectureDir, plannedDir);
+    const parts = loadArchitectureParts(withPlannedPart6, plannedDir);
     for (const part of parts.slice(5)) {
       expect(part.flow, `Part ${part.part} reads left to right like Part 3`).toBe("right");
       expect(part.groups.map((g) => g.id)).toEqual(["vercel-project", "neon-database"]);
@@ -169,7 +177,7 @@ describe("parseArchitecturePart / loadArchitectureParts", () => {
   });
 
   it("keeps the carried copy of a node equal to what the latest built moment, Part 5, has, labelled as first built in Part 1", () => {
-    const parts = loadArchitectureParts(architectureDir, plannedDir);
+    const parts = loadArchitectureParts(withPlannedPart6, plannedDir);
     const built = parts[4]!.nodes.find((n) => n.id === "google-analytics")!;
     const carried = parts[5]!.nodes.find((n) => n.id === "google-analytics")!;
     expect({ ...carried, x: 0, y: 0 }).toEqual({ ...built, x: 0, y: 0, carried: true, builtIn: "part-01" });
@@ -228,9 +236,15 @@ describe("parseArchitecturePart / loadArchitectureParts", () => {
       ]);
     });
 
+    it("gives Part 6 the one decision it added, ADR-0035, and nothing else: it built no service", () => {
+      const part6 = loadArchitectureParts(architectureDir, plannedDir, calmDir)[5]!;
+      expect(part6.changes).toEqual([{ kind: "adr", adr: "ADR-0035" }]);
+    });
+
     it("gives Part 1 and every planned part no changes, and nothing at all without the calm directory", () => {
       const withCalm = loadArchitectureParts(architectureDir, plannedDir, calmDir);
-      for (const part of withCalm.filter((p) => ![2, 3, 4, 5].includes(p.part))) expect(part.changes).toBeUndefined();
+      for (const part of withCalm.filter((p) => ![2, 3, 4, 5, 6].includes(p.part))) expect(part.changes).toBeUndefined();
+      expect(withCalm[5]!.changes?.length).toBeGreaterThan(0);
       expect(withCalm[2]!.changes?.length).toBeGreaterThan(0);
       expect(withCalm[3]!.changes?.length).toBeGreaterThan(0);
       expect(withCalm[4]!.changes?.length).toBeGreaterThan(0);

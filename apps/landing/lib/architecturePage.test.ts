@@ -54,7 +54,7 @@ describe("buildArchitecturePage, from the real repo", () => {
     expect(page.scrubber[2]).toEqual({ part: 3, title: "Who owns the data", status: "built" });
     expect(page.scrubber[3]).toMatchObject({ part: 4, status: "built" });
     expect(page.scrubber[4]).toMatchObject({ part: 5, status: "built" });
-    expect(page.scrubber[5]!.status).toBe("planned");
+    expect(page.scrubber[5]).toEqual({ part: 6, title: "What held, what broke", status: "built" });
   });
 
   describe("services", () => {
@@ -205,9 +205,9 @@ describe("buildArchitecturePage, from the real repo", () => {
       expect(unread.flows[2]!.steps.every((s) => !/cached/i.test(s.detail))).toBe(true);
     });
 
-    it("marks a planned part's flow as planned, and a built part's as not", () => {
-      expect(page.flows[5]!.planned).toBe(false);
-      expect(page.flows[6]!.planned).toBe(true);
+    it("marks no flow as planned now that Part 6 is published: every part is built", () => {
+      expect(Object.values(page.flows).map((flow) => flow.planned)).toEqual(Object.values(page.flows).map(() => false));
+      expect(page.flows[6]!.planned).toBe(false);
     });
   });
 

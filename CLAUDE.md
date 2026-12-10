@@ -2,7 +2,8 @@
 
 A paper-trading league: play money, real US stocks at end-of-day closes and crypto at live prices,
 a live leaderboard. Built in public for the blog series *Architecting
-Software in 2026*, one part a week.
+Software in 2026*, about one part a week. The series is complete: Part 6 was published
+on 2026-12-10, and Bullpen keeps running.
 
 ## Where each record lives
 
@@ -10,8 +11,8 @@ Software in 2026*, one part a week.
 - `architecture/adl/structure.adl` — the structural rules the codebase must hold to. One parser
   (`architecture/fitness/src/adl.ts`) reads it; the landing app reads the JSON `adl:emit` writes.
 - `architecture/calm/` — the system's shape over time. `architecture/calm/moments/` is what
-  was built; `architecture/calm/planned/` is the current plan for the parts not built yet
-  (ADR-0011); the `predictions-week-1` tag holds week one's predictions and is never
+  was built; `architecture/calm/planned/` holds the plans as they were made (ADR-0011); no part is
+  left to build, so nothing is planned now; the `predictions-week-1` tag holds week one's predictions and is never
   moved, and Part 6 compares them with reality; `architecture/calm/bullpen.timeline.json` links each moment to
   its ADRs.
 - `architecture/fitness/` — the checks that enforce the ADL, run via `check:arch`.
@@ -50,7 +51,9 @@ it with `-c`, `--author` or `GIT_AUTHOR_*`, and never put an email address in a 
   looks wrong, stop and ask.
 - Never push to `main`; it changes through a reviewed pull request, merged with a
   merge commit. A squash merge in the GitHub UI replaces the author identity.
-- No `Co-Authored-By` trailers, in a commit or a pull request body.
+- No `Co-Authored-By` or `Claude-Session` trailers and no `claude.ai/code/session` links, in a commit or a pull
+  request body. The committer must be the repo identity as well as the author; only GitHub's own merge
+  commits are exempt from that (ADR-0035).
 
 Why: in week 1 a force-pushed rewrite closed PR #10, two fixes reached `main` with no PR,
 and trailers and the wrong identity got into history. Each rule was written in a prompt and

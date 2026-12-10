@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { INTRODUCED_MAX_LENGTH, PUBLISH_DATE_PLACEHOLDER, TITLE_MAX_LENGTH, formatPlannedDate, formatPublishDate, isBonus, isPart, nameOf, parseSeries, partsOf } from "./series.js";
+import { INTRODUCED_MAX_LENGTH, PUBLISH_DATE_PLACEHOLDER, TITLE_MAX_LENGTH, formatPlannedDate, formatPublishDate, isBonus, isPart, isSeriesComplete, nameOf, parseSeries, partsOf } from "./series.js";
 
 const repoRoot = join(import.meta.dirname, "..", "..", "..");
 
@@ -30,10 +30,11 @@ describe("parseSeries", () => {
     expect(parts[2]).toMatchObject({ title: "Who owns the data", headline: "Database per Service Is Free Now. That Is Not a Reason to Use It", introduced: "One owner per transaction, one Market Data service" });
     // Part 4 is published, with its post's address, headline and publish date; the bonus after it is published too, and Part 5 is published after it.
     expect(parts[3]).toMatchObject({ part: 4, status: "published", url: "https://tiarebalbi.com/en/blog/saga-pattern-time-not-services", date: "2026-10-26", headline: "The Saga Pattern Is About Time, Not Services" });
-    // The bonus is published, has no part number and no planned date, and carries its post's address, headline and publish date; Part 5 is published with its post's address, headline and publish date, and Part 6 is planned, with a planned date and no real one.
+    // The bonus is published, has no part number and no planned date, and carries its post's address, headline and publish date; Part 5 is published with its post's address, headline and publish date, and Part 6 is published too, with its post address, headline, publish date and the date it missed.
     expect(parts[4]).toEqual({ kind: "bonus", moment: "bonus-handles", title: "Changing the plan mid-flight", headline: "Every New Requirement Has a Cost. Make It Visible.", status: "published", url: "https://tiarebalbi.com/en/blog/every-new-requirement-has-a-cost", date: "2026-11-11", introduced: "Player handles, moderated through a planned change" });
     expect(parts[5]).toEqual({ kind: "part", part: 5, title: "The market open", headline: "The market open: where the work waits", status: "published", url: "https://tiarebalbi.com/en/blog/market-open-where-the-work-waits", date: "2026-12-03", missedDate: "2026-11-16", introduced: "Queued orders, live prices and a local load test" });
-    expect(parts[6]).toMatchObject({ part: 6, status: "planned", url: "", date: null, plannedDate: "2026-12-10", missedDate: "2026-11-30" });
+    expect(parts[6]).toEqual({ kind: "part", part: 6, title: "What held, what broke", headline: "What Held, What Broke", status: "published", url: "https://tiarebalbi.com/en/blog/what-held-what-broke-architecting-2026", date: "2026-12-10", missedDate: "2026-11-30", introduced: "The diff and the full bill" });
+    expect(isSeriesComplete(parts)).toBe(true);
     for (const part of parts) {
       expect(part.title.length).toBeGreaterThan(0);
       expect(part.introduced.length).toBeGreaterThan(0);
@@ -153,6 +154,24 @@ describe("parseSeries", () => {
       { part: 3, title: "C", status: "planned", url: "", introduced: "Y", date: null },
     ]);
     expect(parseSeries(valid).map((part) => part.status)).toEqual(["published", "next", "planned"]);
+  });
+});
+
+describe("isSeriesComplete", () => {
+  const entry = (part: number, status: "published" | "next" | "planned") =>
+    parseSeries(JSON.stringify([{ part, title: "A", status, url: status === "published" ? "https://x.test/a" : "", introduced: "Y", date: status === "published" ? "2026-10-04" : null }]))[0]!;
+
+  it("is true when every entry is published", () => {
+    expect(isSeriesComplete([entry(1, "published"), entry(2, "published")])).toBe(true);
+  });
+
+  it("is false while any entry is next or planned", () => {
+    expect(isSeriesComplete([entry(1, "published"), entry(2, "next")])).toBe(false);
+    expect(isSeriesComplete([entry(1, "published"), entry(2, "planned")])).toBe(false);
+  });
+
+  it("is false for an empty series, which has nothing to complete", () => {
+    expect(isSeriesComplete([])).toBe(false);
   });
 });
 

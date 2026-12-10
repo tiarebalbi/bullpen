@@ -148,16 +148,17 @@ for (const viewport of [
       // Overview
       await toPart(page, 6);
       await expect(panel(page)).toContainText("Overview · Part 6");
-      await expect(panel(page).getByText("Planned", { exact: true }).first()).toBeVisible();
+      await expect(panel(page).getByText("Built", { exact: true }).first()).toBeVisible();
+      await expect(panel(page).getByText("Planned", { exact: true })).toHaveCount(0);
 
-      // Services: Part 6 plans no service the built system lacks (the Order Saga and the Market Open Queue were not built, ADR-0017 and ADR-0028)
+      // Services: Part 6 built no service the built system lacks (the Order Saga and the Market Open Queue were not built, ADR-0017 and ADR-0028)
       await tab(page, "Services").click();
       await expect(panel(page).getByRole("heading", { name: "Planned for Part 6" })).toHaveCount(0);
       await expect(panel(page).getByRole("heading", { name: "Order Saga" })).toHaveCount(0);
 
-      // Flows: the same request, marked as a prediction
+      // Flows: Part 6 is published, so the request is not marked as a prediction
       await tab(page, "Flows").click();
-      await expect(panel(page).getByText("Preview · planned")).toBeVisible();
+      await expect(panel(page).getByText("Preview · planned")).toHaveCount(0);
 
       // Data: reached from Part 3
       await toPart(page, 3);

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { realRepoRoot } from "./test-helpers.js";
 
 /**
- * Part 5's built moment and its explorer content, published: the timeline points Part 5 at moments/part-05.architecture.json and current-moment is part-05.
+ * Part 5's built moment and its explorer content, published: the timeline points Part 5 at moments/part-05.architecture.json. (It was the current moment until Part 6 was published; part-06-moment.test.ts holds that now.)
  * The generic checks hold the explorer to its CALM document; this holds what is specific to Part 5: what was built, what was not, and what its numbers are.
  */
 const read = (path: string) => JSON.parse(readFileSync(join(realRepoRoot, path), "utf8")) as Record<string, any>;
@@ -19,10 +19,9 @@ describe("the Part 5 moment and explorer content", () => {
     expect(content.edges.map((e: { id: string }) => e.id).sort()).toEqual(relationships.sort());
   });
 
-  it("say Part 5, are built, and are what the timeline points at and calls current", () => {
+  it("say Part 5, are built, and are what the timeline points Part 5 at", () => {
     expect(content.part).toBe(5);
     expect(content.status).toBe("built");
-    expect(timeline["current-moment"]).toBe("part-05");
     const entry = timeline.moments.find((m: { "unique-id": string }) => m["unique-id"] === "part-05");
     expect(entry.details["detailed-architecture"]).toBe("moments/part-05.architecture.json");
     expect(entry.name).toBe("Part 5 \u2014 The market open: where the work waits");

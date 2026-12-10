@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
-import { COMMIT_POLICY_RULE, checkCommitPolicy, parseGitLog, runCommitPolicy } from "./commit-policy-check.js";
+import { COMMIT_POLICY_RULE, checkCommitPolicy, isGitHubMerge, parseGitLog, runCommitPolicy } from "./commit-policy-check.js";
 import { REPO_IDENTITY, emailFingerprint, identityFor } from "./identity.js";
 import { formatViolation, formatViolations } from "./violation.js";
 
@@ -24,8 +24,13 @@ describe("parseGitLog", () => {
       sha: "5d1f0c2a9b7e4c3d8a6f1e0b2c4d5a7988776655",
       authorName: OWNER_NAME,
       authorEmail: OWNER_EMAIL,
+      committerName: OWNER_NAME,
+      committerEmail: OWNER_EMAIL,
+      parents: 2,
       subject: "Merge branch 'main' into post-02-architecture-as-code",
       hasCoAuthoredBy: false,
+      hasClaudeSession: false,
+      hasSessionLink: false,
     });
   });
 
@@ -74,6 +79,55 @@ describe("checkCommitPolicy against fixture commit logs", () => {
     expect(violations.find((v) => v.where.includes("dddddddd"))!.why).toMatch(/author is .* and its message has a Co-Authored-By line/);
   });
 
+  it("passes a clean commit", () => {
+    expect(checkCommitPolicy(fixture("good"), owner)).toEqual([]);
+  });
+
+  it("fails a Claude-Session trailer, and says only that", () => {
+    const [violation] = checkCommitPolicy(fixture("claude-session-trailer"), owner);
+    expect(violation!.why).toContain("Claude-Session line");
+    expect(violation!.why).not.toContain("session link");
+    expect(violation!.why).not.toContain("not the repo identity");
+  });
+
+  it("fails a claude.ai/code/session link in the body", () => {
+    const [violation] = checkCommitPolicy(fixture("session-link"), owner);
+    expect(violation!.why).toContain("claude.ai/code/session link");
+    expect(violation!.why).not.toContain("Claude-Session line");
+  });
+
+  it("fails a wrong committer even when the author is right (a rebase by someone else)", () => {
+    const [violation] = checkCommitPolicy(fixture("wrong-committer"), owner);
+    expect(violation!.why).toContain("its committer is");
+    expect(violation!.why).not.toContain("its author is");
+  });
+
+  it("passes GitHub's own merge commits: Merge pull request and Update branch", () => {
+    const commits = fixture("github-merge");
+    expect(commits.map(isGitHubMerge)).toEqual([true, true]);
+    expect(checkCommitPolicy(commits, owner)).toEqual([]);
+  });
+
+  it("still fails a trailer or session link inside a GitHub merge", () => {
+    const [violation] = checkCommitPolicy(fixture("github-merge-with-trailer"), owner);
+    expect(violation!.why).toContain("Claude-Session line");
+    expect(violation!.why).toContain("session link");
+    expect(violation!.why).not.toContain("not the repo identity");
+  });
+
+  it("does not exempt a one-parent commit that only claims a merge subject with GitHub as committer", () => {
+    const commits = fixture("forged-single-parent");
+    expect(isGitHubMerge(commits[0]!)).toBe(false);
+    expect(checkCommitPolicy(commits, owner)).toHaveLength(1);
+  });
+
+  it("does not exempt a merge whose committer is not exactly GitHub <noreply@github.com>", () => {
+    const [merge] = fixture("github-merge");
+    expect(isGitHubMerge({ ...merge!, committerName: "Github" })).toBe(false);
+    expect(isGitHubMerge({ ...merge!, committerEmail: "other@example.test" })).toBe(false);
+    expect(isGitHubMerge({ ...merge!, subject: "Squash everything" })).toBe(false);
+  });
+
   it("never prints the repo's own email, even when a commit carries it under the wrong name", () => {
     const [commit] = fixture("good");
     const wrongName = [{ ...commit!, authorName: "Somebody Else" }];
@@ -104,7 +158,7 @@ describe("commit-policy failure format", () => {
     expect(lines).toHaveLength(4);
     expect(lines[0]).toBe(`✗ commit-policy: ${COMMIT_POLICY_RULE}`);
     expect(lines[1]).toMatch(/^ {2}where: {3}commit 4afacbcf10c9d8e7b6a5948372615f4e3d2c1b0a \(Bullpen: interactive architecture explorer \(#15\)\)$/);
-    expect(lines[2]).toMatch(/^ {2}why: {5}.+\(ADR-0009\)\.$/);
+    expect(lines[2]).toMatch(/^ {2}why: {5}.+\(ADR-0009, ADR-0035\)\.$/);
     expect(lines[3]).toMatch(/^ {2}fix: {5}Do not rewrite the pushed commit: stop and ask Tiare\./);
   });
 
@@ -140,6 +194,39 @@ describe("runCommitPolicy against a real repo", () => {
 
     expect(commits).toHaveLength(3);
     expect(violations.map((v) => v.where.split(" ")[1])).toEqual([trailer, wrong]);
+  });
+
+  it("reads the committer, parents and session lines from real `git log --pretty=raw` output", () => {
+    const before = git("rev-parse", "HEAD");
+    writeFileSync(join(scratch, "file.txt"), "agent work\n");
+    git("add", ".");
+    execFileSync(
+      "git",
+      ["-c", `user.name=${OWNER_NAME}`, "-c", `user.email=${OWNER_EMAIL}`, "commit", "-m", "agent work\n\nClaude-Session: https://claude.ai/code/session_x"],
+      { cwd: scratch, env: { ...env, GIT_COMMITTER_NAME: "Rebaser", GIT_COMMITTER_EMAIL: "rebaser@example.test" }, stdio: "ignore" },
+    );
+    const head = git("rev-parse", "HEAD");
+
+    const { commits, violations } = runCommitPolicy(scratch, before, head, owner);
+
+    expect(commits).toHaveLength(1);
+    expect(commits[0]).toMatchObject({ parents: 1, committerName: "Rebaser", hasClaudeSession: true, hasSessionLink: true });
+    expect(violations).toHaveLength(1);
+    expect(violations[0]!.why).toMatch(/committer is .*Claude-Session line.*session link/);
+  });
+
+  it("passes a commit made the way rules-snapshot.yml makes one: `git config` for the identity, then a plain `git commit -m`", () => {
+    const before = git("rev-parse", "HEAD");
+    git("config", "user.name", OWNER_NAME);
+    git("config", "user.email", OWNER_EMAIL);
+    writeFileSync(join(scratch, "file.txt"), "snapshot\n");
+    git("add", ".");
+    git("commit", "-m", "chore(reports): rules snapshot for Part 5");
+    const { commits, violations } = runCommitPolicy(scratch, before, git("rev-parse", "HEAD"), owner);
+
+    expect(commits).toHaveLength(1);
+    expect(commits[0]).toMatchObject({ authorName: OWNER_NAME, committerName: OWNER_NAME, committerEmail: OWNER_EMAIL });
+    expect(violations).toEqual([]);
   });
 
   it("throws on a range git cannot resolve, so the CLI fails closed", () => {

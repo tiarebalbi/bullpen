@@ -189,7 +189,7 @@ The draft's table lists dates and categories; this is the repository's side of e
 | What | Value | Source |
 |---|---|---|
 | Weekly usage files in `cost/usage/` | **2**: `2026-w40.json` and `2026-w42.json`; none since (the last change to the folder is `1ade643`, 2026-10-16) | `ls cost/usage`; `git log -1 --format='%h %cd' -- cost/usage` |
-| Their content | both have `"status": "pending"`; 9 of 41 values in w40 and 14 of 61 in w42 are `null`; w42's note records that Neon suspended the compute on 2026-10-16 after the project used its 5 GB monthly transfer | the files |
+| Their content | both have `"status": "pending"`; all 9 usage values in w40 and all 14 in w42 are `null`; no reading was ever filled in; w42's note records that Neon suspended the compute on 2026-10-16 after the project used its 5 GB monthly transfer | the files |
 | Allowances and their sources | `cost/allowances.json` (the `vercel-daemons` entries hold 5 Active CPU-hours and 420 GB-hours) | the file; held equal by `apps/landing/lib/daemonQuota.test.ts` |
 
 ## 9. What held a check, and what did not

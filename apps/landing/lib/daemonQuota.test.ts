@@ -66,8 +66,8 @@ describe("the sweeper's Hobby daemon quota", () => {
     for (const note of notes) expect(note.hours, `${note.file} says ${note.hours}`).toBe(daemon!.allowance);
   });
 
-  it("is stated by the notes of Part 4, the bonus and the built Part 5, which all show the sweeper", () => {
-    expect(quotaNotes().map((n) => n.file).sort()).toEqual(["content/architecture/bonus-handles.json", "content/architecture/part-04.json", "content/architecture/part-05.json"]);
+  it("is stated by the notes of Part 4, the bonus, Part 5 and Part 6, which all show the sweeper", () => {
+    expect(quotaNotes().map((n) => n.file).sort()).toEqual(["content/architecture/bonus-handles.json", "content/architecture/part-04.json", "content/architecture/part-05.json", "content/architecture/part-06.json"]);
   });
 
   it("no longer says the sweep runs from GitHub Actions: the ledger note says the workflow is removed", () => {

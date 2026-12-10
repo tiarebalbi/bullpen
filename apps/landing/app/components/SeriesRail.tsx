@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { formatPlannedDate, formatPublishDate, isBonus, type SeriesEntry } from "../../lib/series.js";
+import { formatPlannedDate, formatPublishDate, isBonus, isSeriesComplete, type SeriesEntry } from "../../lib/series.js";
 import { SeriesCard } from "./ui.js";
 
 export function SeriesRail({ parts }: { parts: SeriesEntry[] }): ReactNode {
@@ -13,6 +13,7 @@ export function SeriesRail({ parts }: { parts: SeriesEntry[] }): ReactNode {
         <p className="bp-series-intro">
           Each part changes the architecture for a reason you can see: a new service, a new data
           owner, an event where there used to be a call.
+          {isSeriesComplete(parts) ? " The series is complete, and Bullpen keeps running." : null}
         </p>
       </div>
       <ol className="bp-series-grid">

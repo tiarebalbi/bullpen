@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// The series section as it stands: Parts 1 to 5 published, each with its date and a link that opens its post; the bonus (ADR-0027) published too, between
-// Part 4 and Part 5, on Nov 11, 2026; Part 5 published on Dec 3, 2026 (it was due Nov 16), and Part 6 planned for Dec 10 (it was Nov 30). The facts are the ones in content/series.json.
+// The series section as it stands: Parts 1 to 6 published, each with its date and a link that opens its post; the bonus (ADR-0027) published too, between
+// Part 4 and Part 5, on Nov 11, 2026; Part 5 published on Dec 3, 2026 (it was due Nov 16), and Part 6 published on Dec 10, 2026 (it was due Nov 30), which completes the series. The facts are the ones in content/series.json.
 
 const POST_1 = "https://tiarebalbi.com/en/blog/when-to-use-microservices-2026";
 const POST_2 = "https://tiarebalbi.com/en/blog/architecture-as-code-describe-govern-remember";
@@ -9,6 +9,7 @@ const POST_3 = "https://tiarebalbi.com/en/blog/database-per-service-free-tier-da
 const POST_4 = "https://tiarebalbi.com/en/blog/saga-pattern-time-not-services";
 const POST_BONUS = "https://tiarebalbi.com/en/blog/every-new-requirement-has-a-cost";
 const POST_5 = "https://tiarebalbi.com/en/blog/market-open-where-the-work-waits";
+const POST_6 = "https://tiarebalbi.com/en/blog/what-held-what-broke-architecting-2026";
 
 async function mockPrice(page: Page): Promise<void> {
   await page.route("**/api/price/BTC-USD", (route) =>
@@ -177,28 +178,26 @@ for (const viewport of [
       expect(measured.bonusHeight).toBe(measured.partHeight);
     });
 
-    for (const planned of [{ part: 6, date: "Dec 10", chip: "Planned" }]) {
-      test(`Part ${planned.part} is ${planned.chip.toLowerCase()}: the ${planned.chip} chip, a planned date set apart from a publish date, no link`, async ({ page }) => {
-        const card_ = card(page, planned.part);
-        await expect(card_.locator(".bp-chip")).toHaveText(planned.chip);
-        const time = card_.locator("time[data-planned]");
-        await expect(time).toContainText(planned.date);
-        await expect(time).toContainText("planned for");
-        await expect(time).toHaveCSS("border-top-style", "dashed");
-        await expect(card_.locator("del")).toHaveText("Nov 30");
-        await expect(card_).not.toContainText(/Nov \d+, 2026/);
-        await expect(card_.getByRole("link")).toHaveCount(0);
-      });
-    }
+    test("Part 6 is published, links its post, shows its publish date and the date it missed struck through, and says the series is complete", async ({ page }) => {
+      const part6 = card(page, 6);
+      await expect(part6.locator(".bp-chip")).toHaveText("Published");
+      await expect(part6.getByRole("link")).toHaveAttribute("href", POST_6);
+      await expect(part6).toContainText("Dec 10, 2026");
+      await expect(part6.locator("del")).toHaveText("Nov 30, 2026");
+      await expect(part6.locator("del")).toHaveCSS("text-decoration-line", "line-through");
+      await expect(part6.locator("[data-missed]")).toContainText("Originally Nov 30, 2026, published Dec 10, 2026");
+      await expect(part6).not.toContainText("Planned");
+      await expect(page.locator("#series")).toContainText("The series is complete, and Bullpen keeps running.");
+    });
 
     test("a published card shows no planned date", async ({ page }) => {
-      for (const part of [1, 2, 3, 4, 5]) await expect(card(page, part).locator("time[data-planned]")).toHaveCount(0);
+      for (const part of [1, 2, 3, 4, 5, 6]) await expect(card(page, part).locator("time[data-planned]")).toHaveCount(0);
       await expect(bonus(page).locator("time")).toHaveCount(0);
     });
 
-    test("the five posts and the bonus's post are the only links out of the series cards, in series order", async ({ page }) => {
+    test("the six posts and the bonus's post are the only links out of the series cards, in series order", async ({ page }) => {
       const hrefs = await page.locator(".bp-series-grid a").evaluateAll((anchors) => anchors.map((a) => a.getAttribute("href")));
-      expect(hrefs).toEqual([POST_1, POST_2, POST_3, POST_4, POST_BONUS, POST_5]);
+      expect(hrefs).toEqual([POST_1, POST_2, POST_3, POST_4, POST_BONUS, POST_5, POST_6]);
     });
   });
 }

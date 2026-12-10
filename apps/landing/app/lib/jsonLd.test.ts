@@ -31,13 +31,13 @@ describe("buildJsonLd: home", () => {
     expect(validateJsonLd(buildJsonLd("home", real)).valid).toBe(true);
   });
 
-  it("lists the five published parts and the published bonus, each with a date", () => {
-    expect(real.filter(isPart).filter((p) => p.status === "published").map((p) => [p.part, p.date])).toEqual([[1, "2026-10-04"], [2, "2026-10-11"], [3, "2026-10-19"], [4, "2026-10-26"], [5, "2026-12-03"]]);
+  it("lists the six published parts and the published bonus, each with a date", () => {
+    expect(real.filter(isPart).filter((p) => p.status === "published").map((p) => [p.part, p.date])).toEqual([[1, "2026-10-04"], [2, "2026-10-11"], [3, "2026-10-19"], [4, "2026-10-26"], [5, "2026-12-03"], [6, "2026-12-10"]]);
     expect(real.filter((e) => !isPart(e) && e.status === "published").map((e) => e.date)).toEqual(["2026-11-11"]);
-    expect((seriesNode(real).hasPart as Array<{ headline: string }>).map((p) => p.headline)).toHaveLength(6);
+    expect((seriesNode(real).hasPart as Array<{ headline: string }>).map((p) => p.headline)).toHaveLength(7);
   });
 
-  it("lists Parts 1 to 5 and the bonus with each post's real headline, URL and date, the bonus between Part 4 and Part 5", () => {
+  it("lists Parts 1 to 6 and the bonus with each post's real headline, URL and date, the bonus between Part 4 and Part 5", () => {
     expect(seriesNode(real).hasPart).toEqual([
       {
         "@type": "BlogPosting",
@@ -74,6 +74,12 @@ describe("buildJsonLd: home", () => {
         headline: "The market open: where the work waits",
         url: "https://tiarebalbi.com/en/blog/market-open-where-the-work-waits",
         datePublished: "2026-12-03",
+      },
+      {
+        "@type": "BlogPosting",
+        headline: "What Held, What Broke",
+        url: "https://tiarebalbi.com/en/blog/what-held-what-broke-architecting-2026",
+        datePublished: "2026-12-10",
       },
     ]);
   });
@@ -127,22 +133,25 @@ describe("buildJsonLd: the other pages", () => {
 });
 
 describe("buildJsonLd: planned dates", () => {
-  const planned = real.flatMap((entry) => (entry.plannedDate ? [entry.plannedDate] : []));
+  // No real entry is planned any more (the series is complete), so a planned Part 6 is made here, to keep the rule tested.
+  const plannedPart: SeriesEntry = { kind: "part", part: 6, title: "What held, what broke", status: "planned", url: "", date: null, introduced: "The diff and the full bill", plannedDate: "2026-12-10" };
+  const withPlan: SeriesEntry[] = [...real.filter((entry) => !(isPart(entry) && entry.part === 6)), plannedPart];
+  const planned = withPlan.flatMap((entry) => (entry.plannedDate ? [entry.plannedDate] : []));
 
   it("never writes a planned date, or the word, anywhere in the graph", () => {
     expect(planned).toEqual(["2026-12-10"]);
     for (const page of ["home", "architecture", "privacy"] as const) {
-      const text = JSON.stringify(buildJsonLd(page, real));
+      const text = JSON.stringify(buildJsonLd(page, withPlan));
       for (const date of planned) expect(text).not.toContain(date);
       expect(text).not.toMatch(/planned/i);
     }
   });
 
   it("is the same graph whatever the planned dates are, or whether there are any", () => {
-    const moved = real.map((entry) => (entry.plannedDate ? { ...entry, plannedDate: "2031-01-01" } : entry));
-    const stripped = real.map(({ plannedDate: _planned, ...entry }) => entry as SeriesEntry);
-    expect(buildJsonLd("home", moved)).toEqual(buildJsonLd("home", real));
-    expect(buildJsonLd("home", stripped)).toEqual(buildJsonLd("home", real));
+    const moved = withPlan.map((entry) => (entry.plannedDate ? { ...entry, plannedDate: "2031-01-01" } : entry));
+    const stripped = withPlan.map(({ plannedDate: _planned, ...entry }) => entry as SeriesEntry);
+    expect(buildJsonLd("home", moved)).toEqual(buildJsonLd("home", withPlan));
+    expect(buildJsonLd("home", stripped)).toEqual(buildJsonLd("home", withPlan));
   });
 
   it("lists a published bonus with its real date and headline, between Part 4 and Part 5, and an unpublished one not at all", () => {
