@@ -79,9 +79,10 @@ test.describe("Architecture Explorer", () => {
 
     await scrubber.getByRole("button", { name: "PART 6" }).click();
 
-    // Part 6 is the plan: the status chip says so (the scrubber is the shared one, which says it in its own labels).
+    // Part 6 is built (published 2026-12-10): the chip says Built, and nothing says Planned.
     await expect(architecture.getByText("Overview · Part 6")).toBeVisible();
-    await expect(architecture.getByText("Planned", { exact: true }).first()).toBeVisible();
+    await expect(architecture.getByText("Built", { exact: true }).first()).toBeVisible();
+    await expect(architecture.getByText("Planned", { exact: true })).toHaveCount(0);
   });
 
   test("selecting a node fills the side panel with its purpose, ADRs and cost", async ({ page }) => {
@@ -565,7 +566,7 @@ for (const viewport of [
       await page.goto("/");
     });
 
-    test("scrubbing Parts 1 to 6 keeps both analytics cards and their edges, labelled as built in Part 1 from Part 6 on", async ({ page }) => {
+    test("scrubbing Parts 1 to 6 keeps both analytics cards and their edges, each part drawing its own and none carried", async ({ page }) => {
       const architecture = page.locator("#architecture");
       const scrubber = architecture.getByRole("group", { name: "Series part" });
 
@@ -576,8 +577,8 @@ for (const viewport of [
         for (const name of ANALYTICS_CARDS) {
           const card = architecture.getByRole("button", { name: new RegExp(`^${name}`) });
           await expect(card, `${name} in Part ${part}`).toHaveCount(1);
-          // Parts 2 to 5 draw the cards themselves; Part 6, the plan, carries them, first built in Part 1 (not Part 2, where they are copied from).
-          await expect(card.getByText("Built in Part 1")).toHaveCount(part >= 6 ? 1 : 0);
+          // Parts 2 to 6 draw the cards themselves (Part 6 is built now, so nothing is carried into a plan): no part labels them "Built in Part 1".
+          await expect(card.getByText("Built in Part 1")).toHaveCount(0);
           await expect(card.getByText("Built in Part 2")).toHaveCount(0);
           // Built, not predicted: never ghosted.
           await expect(card.getByText("PLANNED")).toHaveCount(0);
@@ -588,17 +589,17 @@ for (const viewport of [
       }
     });
 
-    test("Part 6's Google Analytics 4 card and panel note both read Built in Part 1", async ({ page }) => {
+    test("Part 6 draws its own Google Analytics 4 card: no 'Built in Part 1' label on the card or in the panel", async ({ page }) => {
       const architecture = page.locator("#architecture");
       await architecture.getByRole("group", { name: "Series part" }).getByRole("button", { name: "PART 6" }).click();
 
       const card = architecture.getByRole("button", { name: /^Google Analytics 4, External/ });
-      await expect(card.getByText("Built in Part 1")).toBeVisible();
-      await expect(card).toHaveAccessibleName(/built in Part 1/i);
+      await expect(card).toHaveCount(1);
+      await expect(card.getByText("Built in Part 1")).toHaveCount(0);
 
       await card.click();
       const panel = architecture.getByLabel("Details");
-      await expect(panel.getByText("Built in Part 1; still running in this plan.")).toBeVisible();
+      await expect(panel.getByText("Built in Part 1; still running in this plan.")).toHaveCount(0);
     });
 
     test("what changed in Part 2 lists neither analytics node", async ({ page }) => {
@@ -612,15 +613,14 @@ for (const viewport of [
       await expect(panel.getByText("Microsoft Clarity")).toHaveCount(0);
     });
 
-    test("selecting a carried node shows its Part 1 text and ADR-0010", async ({ page }) => {
+    test("selecting Google Analytics 4 in Part 6 shows its text and ADR-0010, with no carried-node note", async ({ page }) => {
       const architecture = page.locator("#architecture");
       const scrubber = architecture.getByRole("group", { name: "Series part" });
       await scrubber.getByRole("button", { name: "PART 6" }).click();
 
       await architecture.getByRole("button", { name: /^Google Analytics 4, External/ }).click();
       const panel = architecture.getByLabel("Details");
-      await expect(panel.getByText("Built in Part 1; still running in this plan.")).toBeVisible();
-      await expect(panel.getByText(/Built in Part 2/)).toHaveCount(0);
+      await expect(panel.getByText(/Built in Part \d/)).toHaveCount(0);
       await expect(panel.getByText(/Page views and a short list of events/)).toBeVisible();
       await expect(panel.getByText("ADR-0010")).toBeVisible();
       await expect(panel.getByText("ADR pending: written before this part ships.")).toHaveCount(0);

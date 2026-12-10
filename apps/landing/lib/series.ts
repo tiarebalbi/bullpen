@@ -55,6 +55,8 @@ export const isPart = (entry: SeriesEntry): entry is SeriesPart => entry.kind ==
 export const isBonus = (entry: SeriesEntry): entry is SeriesBonus => entry.kind === "bonus";
 /** The numbered parts, in order, for what only numbered parts have (the part scrubber, the explorer's tabs). */
 export const partsOf = (series: readonly SeriesEntry[]): SeriesPart[] => series.filter(isPart);
+/** The series is complete when it has entries and every one of them is published. Derived, never stored, so it cannot disagree with the entries. */
+export const isSeriesComplete = (series: readonly SeriesEntry[]): boolean => series.length > 0 && series.every((entry) => entry.status === "published");
 /** "Part 3" or "the bonus": how an error or a label names an entry. */
 export const nameOf = (entry: SeriesEntry): string => (isBonus(entry) ? "the bonus" : `part ${entry.part}`);
 
