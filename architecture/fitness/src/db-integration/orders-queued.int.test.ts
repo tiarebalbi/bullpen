@@ -1,6 +1,6 @@
 /**
  * Orders queued for the open (ADR-0028). A stock order placed while the market is closed is accepted and persisted with its reservation, unseen by the venue;
- * the sweep admits the queue in batches once the market opens. Every test runs against real Postgres with a fixed calendar clock, and after every test
+ * the queue is admitted once the market opens, by the sweep in batches or by the owner's own poll (ADR-0034). Every test runs against real Postgres with a fixed calendar clock, and after every test
  * Part 4's invariants (ADR-0017, ADR-0019) are checked on every account the test made, so no path here is allowed to break them.
  */
 import { afterAll, afterEach, describe, expect, inject, it } from "vitest";
@@ -46,7 +46,7 @@ describe("accepted before the open", () => {
     // 10 shares at the ceiling: 100 x 1.05 x 10 = 1,050 held, the rest still available.
     expect(await w.reservation(orderId)).toMatchObject({ reserved: "1050.00000000", spent: "0.00000000", released_at: null });
     expect(await w.buyingPower(accountId)).toBe("8950.00000000");
-    // A player's own poll does not hand it to the venue: it is not working, it has no fill, and a later poll changes nothing.
+    // While the market is closed a player's own poll leaves a queued order alone: it is not handed to the venue, it has no fill, and a later poll changes nothing.
     await advanceAccount(w.trading, accountId, SATURDAY);
     expect(await state(orderId)).toBe("queued_for_open");
     expect(await w.count("fills", orderId)).toBe(0);
