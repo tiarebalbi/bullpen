@@ -1,5 +1,6 @@
 import type { Pool } from "pg";
-import { releaseReservation, requestCancel, submitOrder, type SubmitOrder } from "./lifecycle.js";
+import { isMarketOpen } from "@bullpen/contracts";
+import { CrashError, admitQueuedOrder, releaseReservation, requestCancel, submitOrder, type SubmitOrder } from "./lifecycle.js";
 import { dispatchOrder, pump } from "./sweep.js";
 import { DerivedVenue, dbPriceSource } from "./venue.js";
 
@@ -13,7 +14,22 @@ export const CANCEL_ACK_DELAY_MS = 3_000;
 export const createSimulatedVenue = (pool: Pool, accountId?: string): DerivedVenue => new DerivedVenue(pool, { seed: SIMULATOR_SEED, prices: dbPriceSource(pool), accountId, ackDelayMs: CANCEL_ACK_DELAY_MS });
 const venueFor = createSimulatedVenue;
 
+/**
+ * The most queued orders one poll admits for its own account, oldest first (ADR-0034). A poll is one player's work on the read pool (2 s connection wait), so it is
+ * bounded by count: an admission is one short transaction (about 10 ms, post-facts/part-05.md), so ten add about 100 ms. The sweep's 100 a pass fits a daemon, not a request.
+ */
+export const POLL_ADMIT_CAP = 10;
+
+export interface AdvanceOptions {
+  /** Whether the market is open at an instant: the calendar's answer by default; a test whose database clock is the real one passes its own. */
+  isOpen?: (at: Date) => boolean;
+  admitCap?: number;
+}
+
 export interface AdvanceResult {
+  admitted: number;
+  toppedUp: number;
+  admissionRejected: number;
   placed: number;
   fills: number;
   cancels: number;
@@ -22,13 +38,34 @@ export interface AdvanceResult {
 }
 
 /**
- * Moves one player's own orders along: hands accepted ones to the venue, delivers what the venue has for them, and releases what a finished
+ * Moves one player's own orders along: while the market is open, admits their queued orders (ADR-0034), then hands accepted ones to the venue, delivers what the venue has for them, and releases what a finished
  * one did not spend. This is what a status poll runs (ADR-0018: the player's own requests move a healthy order; the sweeper finds what they did
  * not finish). Idempotent and conditional on each order's state, so two polls at once do no harm.
  */
-export async function advanceAccount(pool: Pool, accountId: string, now: Date = new Date()): Promise<AdvanceResult> {
+export async function advanceAccount(pool: Pool, accountId: string, now: Date = new Date(), options: AdvanceOptions = {}): Promise<AdvanceResult> {
   const venue = venueFor(pool, accountId);
-  const result: AdvanceResult = { placed: 0, fills: 0, cancels: 0, released: 0, errors: 0 };
+  const result: AdvanceResult = { admitted: 0, toppedUp: 0, admissionRejected: 0, placed: 0, fills: 0, cancels: 0, released: 0, errors: 0 };
+
+  // The player's own queued orders, oldest first, through the same admission the sweep uses (ADR-0034). An admitted order is `accepted`, so the query below dispatches it in this poll.
+  const isOpen = options.isOpen ?? isMarketOpen;
+  if (isOpen(now)) {
+    const queued = await pool.query<{ order_id: string }>(
+      "SELECT order_id FROM trading.orders WHERE account_id = $1 AND status = 'queued_for_open' ORDER BY created_at, order_id LIMIT $2",
+      [accountId, options.admitCap ?? POLL_ADMIT_CAP],
+    );
+    for (const row of queued.rows) {
+      try {
+        const admitted = await admitQueuedOrder(pool, row.order_id, now, {}, isOpen);
+        if (admitted.outcome === "rejected") result.admissionRejected += 1;
+        if (admitted.outcome !== "admitted") continue;
+        result.admitted += 1;
+        if (admitted.toppedUp !== null) result.toppedUp += 1;
+      } catch (error) {
+        if (error instanceof CrashError) throw error;
+        result.errors += 1; // it stays queued and reserved; the next poll or the sweep admits it
+      }
+    }
+  }
 
   const accepted = await pool.query<{ order_id: string; symbol: string; quantity: string; cap_price: string }>(
     "SELECT order_id, symbol, quantity::text, cap_price::text FROM trading.orders WHERE account_id = $1 AND status = 'accepted'",

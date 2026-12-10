@@ -47,7 +47,7 @@ describe("accepted before the open", () => {
     expect(await w.reservation(orderId)).toMatchObject({ reserved: "1050.00000000", spent: "0.00000000", released_at: null });
     expect(await w.buyingPower(accountId)).toBe("8950.00000000");
     // A player's own poll does not hand it to the venue: it is not working, it has no fill, and a later poll changes nothing.
-    await advanceAccount(w.trading, accountId, MONDAY_OPEN);
+    await advanceAccount(w.trading, accountId, SATURDAY);
     expect(await state(orderId)).toBe("queued_for_open");
     expect(await w.count("fills", orderId)).toBe(0);
     const history = await w.trading.query("SELECT kind FROM trading.order_events WHERE order_id = $1 ORDER BY event_id", [orderId]);

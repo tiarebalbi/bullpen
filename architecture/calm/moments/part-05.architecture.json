@@ -32,7 +32,8 @@
     "architecture/adr/0030-reads-and-orders-get-separate-pools.md",
     "architecture/adr/0031-degradation-is-decided-in-advance.md",
     "architecture/adr/0032-the-hobby-daemon-quota-is-5-active-cpu-hours.md",
-    "architecture/adr/0033-until-december-1-the-sweep-runs-from-github-actions.md"
+    "architecture/adr/0033-until-december-1-the-sweep-runs-from-github-actions.md",
+    "architecture/adr/0034-a-players-poll-admits-their-own-queued-orders.md"
   ],
   "nodes": [
     {
@@ -103,7 +104,7 @@
       "unique-id": "trading-app",
       "node-type": "webclient",
       "name": "Bullpen Trading App",
-      "description": "The trading app: it owns orders and their lifecycle, reservations, fills, the ledger, positions and the leaderboard view in the trading schema. A stock order placed while the market is closed waits in the queued_for_open state with its reservation; reads (prices, the price stream, the leaderboard, the account poll) and orders use separate bounded connection pools; live prices are pushed by server-sent events from one read per instance; three kill switches turn off handle moderation, the leaderboard refresh and the stream. It also shows end-of-day stock prices read through prices_v1, signs players in with GitHub, moderates handles, and serves the authenticated sweep route the sweeper calls.",
+      "description": "The trading app: it owns orders and their lifecycle, reservations, fills, the ledger, positions and the leaderboard view in the trading schema. A stock order placed while the market is closed waits in the queued_for_open state with its reservation, and is admitted at the open by the sweep or by its owner's next account poll, up to 10 a poll (ADR-0034); reads (prices, the price stream, the leaderboard, the account poll) and orders use separate bounded connection pools; live prices are pushed by server-sent events from one read per instance; three kill switches turn off handle moderation, the leaderboard refresh and the stream. It also shows end-of-day stock prices read through prices_v1, signs players in with GitHub, moderates handles, and serves the authenticated sweep route the sweeper calls.",
       "metadata": {
         "bullpen:path": "apps/web",
         "bullpen:libraries": [

@@ -224,6 +224,7 @@ describe("parseArchitecturePart / loadArchitectureParts", () => {
         "ADR-0031",
         "ADR-0032",
         "ADR-0033",
+        "ADR-0034",
       ]);
     });
 
