@@ -47,6 +47,16 @@ describe("the Part 6 moment and explorer content", () => {
     }
   });
 
+  it("say the hosted 1,000-player run and the cost table promised in Part 5 were not done, in the moment, the content and the timeline", () => {
+    const sentence = "The hosted 1,000-player run and the cost table promised in Part 5 were not done; the Part 6 post says why.";
+    for (const text of [content.summary, moment.description, entry.description]) expect(text.endsWith(sentence)).toBe(true);
+  });
+
+  it("leave Part 5's moment as the historical record: it still says the hosted run and the cost table come in Part 6", () => {
+    const five = read("architecture/calm/moments/part-05.architecture.json");
+    expect(five.description).toContain("the hosted 1,000-player run and the cost table come in Part 6");
+  });
+
   it("link ADR-0035 from the Part 6 moment, and keep ADR-0034 in the model it changed", () => {
     expect(entry.adrs).toEqual([expect.stringContaining("0035-")]);
     expect(moment.adrs).toEqual(expect.arrayContaining([expect.stringContaining("0034-"), expect.stringContaining("0035-")]));
