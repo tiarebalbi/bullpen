@@ -1,0 +1,11 @@
+commit f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3
+tree 0000000000000000000000000000000000000000
+parent 1111111111111111111111111111111111111111
+parent 2222222222222222222222222222222222222222
+author R. Owner <owner@users.noreply.example.test> 1790000000 -0700
+committer GitHub <noreply@github.com> 1790000000 -0700
+
+    Merge pull request #8 from owner/other
+    
+    Claude-Session: x
+    See claude.ai/code/session_abc

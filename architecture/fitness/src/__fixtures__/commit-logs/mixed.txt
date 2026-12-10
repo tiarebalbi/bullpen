@@ -1,27 +1,35 @@
 commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-Author: Repo Owner <owner@example.test>
-Date:   Sat Sep 26 13:00:00 2026 -0700
+tree 0000000000000000000000000000000000000000
+parent 1111111111111111111111111111111111111111
+author Repo Owner <owner@example.test> 1790000000 -0700
+committer Repo Owner <owner@example.test> 1790000000 -0700
 
     fix: a clean commit
 
 commit bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
-Author: R. Owner <owner@users.noreply.example.test>
-Date:   Sat Sep 26 12:00:00 2026 -0700
+tree 0000000000000000000000000000000000000000
+parent 1111111111111111111111111111111111111111
+author R. Owner <owner@users.noreply.example.test> 1790000000 -0700
+committer R. Owner <owner@users.noreply.example.test> 1790000000 -0700
 
     Squash merge from the UI
 
 commit cccccccccccccccccccccccccccccccccccccccc
-Author: Repo Owner <owner@example.test>
-Date:   Sat Sep 26 11:00:00 2026 -0700
+tree 0000000000000000000000000000000000000000
+parent 1111111111111111111111111111111111111111
+author Repo Owner <owner@example.test> 1790000000 -0700
+committer Repo Owner <owner@example.test> 1790000000 -0700
 
     feat: a commit with a trailer
-
-    co-authored-by: Helper <helper@example.com>
+    
+    co-authored-by: Helper <helper@example.test>
 
 commit dddddddddddddddddddddddddddddddddddddddd
-Author: R. Owner <owner@users.noreply.example.test>
-Date:   Sat Sep 26 10:00:00 2026 -0700
+tree 0000000000000000000000000000000000000000
+parent 1111111111111111111111111111111111111111
+author R. Owner <owner@users.noreply.example.test> 1790000000 -0700
+committer R. Owner <owner@users.noreply.example.test> 1790000000 -0700
 
     Both problems at once
-
-    Co-Authored-By: Helper <helper@example.com>
+    
+    Co-Authored-By: Helper <helper@example.test>
