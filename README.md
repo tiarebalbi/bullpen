@@ -4,9 +4,10 @@ A paper-trading league: play money, US stocks at end-of-day closes and crypto at
 live prices, a live leaderboard. Built in public as the working example for the blog
 series **Architecting Software in 2026**.
 
-This repository is built incrementally, about one part of the series a week. See
-`architecture/adr/` for the decisions behind each step, and `architecture/calm/`
-for how the system's shape changes over time.
+This repository was built incrementally, about one part of the series a week, and the
+series is complete: six parts and a bonus. See `architecture/adr/` for the decisions
+behind each step, and `architecture/calm/` for how the system's shape changes over time.
+Bullpen keeps running.
 
 ## Status
 
@@ -20,7 +21,12 @@ for how the system's shape changes over time.
   player can choose a handle, which shows on the leaderboard once a decision model or a person approves it
   (ADR-0027).
 - Part 5 — [The market open: where the work waits](https://tiarebalbi.com/en/blog/market-open-where-the-work-waits) — published ~~2026-11-16~~ 2026-12-03.
-- Part 6 — What held, what broke — planned for ~~2026-11-30~~ 2026-12-10.
+- Part 6 — [What held, what broke](https://tiarebalbi.com/en/blog/what-held-what-broke-architecting-2026) — published ~~2026-11-30~~ 2026-12-10.
+  The series is complete. The evidence behind the post, with the command that reproduces each
+  figure, is in [`post-facts/part-06-evidence.md`](post-facts/part-06-evidence.md).
 
-`architecture/calm/planned/` is the current plan; the week-one predictions are
-kept at the tag `predictions-week-1`.
+Bullpen keeps running after the series: the trading app, the market-data service and the sweeper
+are still deployed, and the checks in `architecture/fitness/` still run on every pull request.
+
+`architecture/calm/moments/` is what was built, Part 6 included. `architecture/calm/planned/` keeps
+the plans as they were made, and the week-one predictions are kept at the tag `predictions-week-1`.
