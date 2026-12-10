@@ -28,7 +28,7 @@ While the market is open, a player's status poll admits that account's own `queu
 - **In `advanceAccount`** (`packages/db-trading/src/orders/player.ts`), when the market is open at the poll's time, it selects the account's queued orders, oldest first, and calls `admitQueuedOrder` on each. An admitted order is `accepted`, so the poll's existing step
   dispatches it to the venue, the venue's fills are delivered and the reservation is released, all in the same poll.
 - **One admission, not two.** `admitQueuedOrder` is unchanged: the same row lock, the same conditional update, the same top-up or reject rule when the new close is above the reserved ceiling (ADR-0028). Cash only moves between available and reserved, so Part 4's invariants hold on this path as on the sweep's.
-- **Bounded: 10 admissions per poll** (`POLL_ADMIT_CAP`), oldest first. An admission is one short transaction, about 10 ms in the Part 5 measurement, so ten add about 100 ms to a poll. The sweep's 100 a pass, with its 8 s budget, fits a daemon, not a request. A player with more than ten
+- **Bounded: 10 admissions per poll** (`POLL_ADMIT_CAP`), oldest first. An admission is one short transaction. The figure of about 10 ms is worked out from Part 5's 100 admissions inside one second (about 10 ms or less each), not a separate measurement, so ten add about 100 ms or less to a poll. The sweep's 100 a pass, with its 8 s budget, fits a daemon, not a request. A player with more than ten
   queued orders has the rest admitted by their next poll, about three seconds later. There is no time budget: the poll is one account's work and the count bounds it.
 - **A failed admission does not fail the poll.** It is counted and the order stays queued and reserved; the next poll or the sweep admits it.
 - **The sweep is unchanged.** The poll and the sweep can run on the same order at once: both take the order's row lock and admit only if it is still queued, so one of them admits it and the other finds it already admitted. Dispatch after that was already idempotent.
@@ -54,6 +54,8 @@ While the market is open, a player's status poll admits that account's own `queu
 
 - A measurement showing the read pool's connections are held too long at the open by polls that admit: admission would move to a path with its own bound.
 - The daemon running again at the 9:30 open reliably: the poll's admission would then only cover the gap between sweeps, and could be removed or kept as the fallback.
+
+Wording of the 10 ms figure clarified 2026-12-10; the decision is unchanged.
 
 ## Links
 

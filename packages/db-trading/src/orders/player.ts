@@ -16,7 +16,7 @@ const venueFor = createSimulatedVenue;
 
 /**
  * The most queued orders one poll admits for its own account, oldest first (ADR-0034). A poll is one player's work on the read pool (2 s connection wait), so it is
- * bounded by count: an admission is one short transaction (about 10 ms, post-facts/part-05.md), so ten add about 100 ms. The sweep's 100 a pass fits a daemon, not a request.
+ * bounded by count: an admission is one short transaction (about 10 ms or less, worked out from Part 5's 100 admissions inside one second, post-facts/part-05.md; not a separate measurement), so ten add about 100 ms or less. The sweep's 100 a pass fits a daemon, not a request.
  */
 export const POLL_ADMIT_CAP = 10;
 
