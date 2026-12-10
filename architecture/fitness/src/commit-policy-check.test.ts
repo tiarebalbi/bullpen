@@ -215,6 +215,20 @@ describe("runCommitPolicy against a real repo", () => {
     expect(violations[0]!.why).toMatch(/committer is .*Claude-Session line.*session link/);
   });
 
+  it("passes a commit made the way rules-snapshot.yml makes one: `git config` for the identity, then a plain `git commit -m`", () => {
+    const before = git("rev-parse", "HEAD");
+    git("config", "user.name", OWNER_NAME);
+    git("config", "user.email", OWNER_EMAIL);
+    writeFileSync(join(scratch, "file.txt"), "snapshot\n");
+    git("add", ".");
+    git("commit", "-m", "chore(reports): rules snapshot for Part 5");
+    const { commits, violations } = runCommitPolicy(scratch, before, git("rev-parse", "HEAD"), owner);
+
+    expect(commits).toHaveLength(1);
+    expect(commits[0]).toMatchObject({ authorName: OWNER_NAME, committerName: OWNER_NAME, committerEmail: OWNER_EMAIL });
+    expect(violations).toEqual([]);
+  });
+
   it("throws on a range git cannot resolve, so the CLI fails closed", () => {
     expect(() => runCommitPolicy(scratch, "0".repeat(40), "HEAD", owner)).toThrow();
   });
